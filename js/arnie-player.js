@@ -82,7 +82,7 @@ function drawArnieMoustache(c) {
 
 // All the drawing for one recap. Returns frame(now, t, speaking), which
 // paints the whole picture onto the canvas for that moment.
-function arnieEngine(canvas, data, assets, dateLabel, moustache) {
+function arnieEngine(canvas, data, assets, dateLabel, moustache, fans) {
     const ENV = data.env || [];
     const CAPS = data.caps || [], KF = data.kf || [], GAMES = data.games || [], FLIPS = data.flips || [];
     const DATE_LABEL = dateLabel;
@@ -386,10 +386,65 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache) {
     }
 
 
+    // Fans standing at the glass with signs, for a recap whose recaps.json
+    // entry has "fans": [{"sign": "I ♥ COOKIE", "team": "NOR"}, ...] (up to 3).
+    const FANS = (Array.isArray(fans) ? fans : []).slice(0, 3);
+    function drawFans(c, now) {
+      if (!FANS.length) return;
+      const s = now / 1000;
+      c.save(); c.beginPath(); c.rect(0, 300, W, 246); c.clip();
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      FANS.forEach((f, i) => {
+        const col = SLEEP_TEAMS[f.team] || SLEEP_TEAMS.NOR;
+        const hair = ['#7a4a22', '#e0c27a', '#3b2a1a'][i % 3];
+        const cx = 207 + i * 78, hop = Math.max(0, Math.sin(s * 3.1 + i * 1.7)) * 5;
+        const base = 548 - hop, top = base - 62;
+        c.strokeStyle = '#1b1b1b'; c.lineWidth = 2.5;
+        // ponytail behind the head
+        c.fillStyle = hair;
+        c.beginPath(); c.ellipse(cx + 9, top - 10 + Math.sin(s * 6 + i) * 1.5, 5, 10, 0.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        // sweater
+        c.fillStyle = col[0];
+        c.beginPath(); c.moveTo(cx - 15, base); c.quadraticCurveTo(cx - 17, top + 6, cx - 7, top); c.lineTo(cx + 7, top);
+        c.quadraticCurveTo(cx + 17, top + 6, cx + 15, base); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = col[1]; c.fillRect(cx - 15, top + 28, 30, 4);
+        // the sign, held up over her head, waving a little
+        const sw = 70, sh = 30, sx = cx - sw / 2, sy = top - 62 + Math.sin(s * 3.1 + i * 1.7) * 2, rot = Math.sin(s * 2.2 + i) * 0.05;
+        for (const side of [-1, 1]) {
+          c.lineWidth = 9; c.strokeStyle = '#1b1b1b';
+          c.beginPath(); c.moveTo(cx + side * 11, top + 4); c.lineTo(cx + side * 22, sy + sh - 2); c.stroke();
+          c.lineWidth = 5.5; c.strokeStyle = col[0];
+          c.beginPath(); c.moveTo(cx + side * 11, top + 4); c.lineTo(cx + side * 22, sy + sh - 2); c.stroke();
+        }
+        // head
+        c.lineWidth = 2.5; c.strokeStyle = '#1b1b1b';
+        c.fillStyle = 'rgb(236,190,156)'; c.beginPath(); c.arc(cx, top - 12, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = hair; c.beginPath(); c.arc(cx, top - 14, 10.5, Math.PI * 1.02, Math.PI * 1.98); c.fill(); c.stroke();
+        c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(cx - 3.5, top - 12, 1.3, 0, Math.PI * 2); c.arc(cx + 3.5, top - 12, 1.3, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#c8102e'; c.beginPath(); c.arc(cx, top - 8, 3, 0, Math.PI); c.fill();
+        // sign board
+        c.save(); c.translate(cx, sy + sh / 2); c.rotate(rot);
+        c.fillStyle = '#fffdf5'; c.lineWidth = 2.5; rr(c, -sw / 2, -sh / 2, sw, sh, 3); c.fill(); c.stroke();
+        c.fillStyle = 'rgb(236,190,156)';
+        for (const side of [-1, 1]) { c.beginPath(); c.arc(side * 22, sh / 2 - 2, 3.5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        const words = String(f.sign || '').toUpperCase().split('♥');
+        c.textBaseline = 'middle'; c.textAlign = 'left';
+        fitText(c, words.join('♥'), sw - 8, 15, 700, 'Oswald, sans-serif');
+        let x = -c.measureText(words.join('♥')).width / 2;
+        words.forEach((w, k) => {
+          c.fillStyle = col[0] === '#ffffff' ? '#0b2346' : col[0]; c.fillText(w, x, 1); x += c.measureText(w).width;
+          if (k < words.length - 1) { c.fillStyle = '#c8102e'; c.fillText('♥', x, 1); x += c.measureText('♥').width; }
+        });
+        c.restore();
+      });
+      c.restore();
+    }
+
     function frame(now, t, speaking) {
       const sec = now / 1000, live = speaking || t > 0;
       fx.drawImage(img, 0, 0);
       drawSleeper(fx, now);
+      drawFans(fx, now);
       drawIce(fx, now);
       if (fgImg.complete) fx.drawImage(fgImg, 0, 0);
       drawBoard(fx, live ? t : -1, now);
@@ -537,7 +592,7 @@ async function mountArniePlayer(element, recap) {
     }
 
     arnieAssets().then(assets => {
-        frame = arnieEngine(canvas, data, assets, arnieDateLabel(recap.date), !!recap.moustache);
+        frame = arnieEngine(canvas, data, assets, arnieDateLabel(recap.date), !!recap.moustache, recap.fans);
         paint(performance.now());
     }).catch(() => arniePlainAudio(element, recap));
 

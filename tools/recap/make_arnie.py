@@ -9,7 +9,7 @@ Reads, for that game date:
   - the league database         that night's games and goals (read-only, public key)
 
 and writes recaps/arnie/DATE.json, which js/arnie-player.js uses to:
-  - move Arnie's mouth with the loudness of his voice
+  - move Arnie's mouth with the loudness of his voice (not the horn at the end)
   - show the words underneath as he says them
   - flip a notebook page at the start of every paragraph
   - run the scoreboard behind him: the clock ticks down through each game
@@ -71,7 +71,7 @@ def silences(path):
 def paragraph_times(path, n, duration):
     """Start and end of each paragraph: the recording puts a pause between
     paragraphs that is longer than any pause inside one."""
-    sil = silences(path)
+    sil = [s for s in silences(path) if s[0] <= duration + 0.01]
     first = sil[0][1] if sil and sil[0][0] < 0.05 else 0.05
     last = sil[-1][0] if sil and sil[-1][1] >= duration - 0.05 else duration
     inner = [s for s in sil if s[0] > first + 0.5 and s[1] < last - 0.5]
@@ -82,6 +82,25 @@ def paragraph_times(path, n, duration):
     starts = [first] + [g[1] for g in gaps]
     ends = [g[0] for g in gaps] + [last]
     return list(zip(starts, ends))
+
+
+def horn_start(path, duration):
+    """Where the closing horn begins (make_audio.sh puts it a one-second
+    pause after the sign-off), or None for a recording without one.
+    Returns the end of Arnie's voice: the start of that pause."""
+    horn = os.path.join(os.path.dirname(os.path.abspath(__file__)), "horn.wav")
+    if not os.path.exists(horn):
+        return None
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", horn],
+                         capture_output=True, text=True).stdout.strip()
+    try:
+        h = float(out)
+    except ValueError:
+        return None
+    for s, e in silences(path):
+        if e - s >= 0.8 and abs(e - (duration - h)) < 0.3:
+            return s
+    return None
 
 
 def is_assist(text, pos):
@@ -237,7 +256,10 @@ def main(date):
         paras = [re.sub(r"\s+", " ", p).strip() for p in open(script_path).read().split("\n\n") if p.strip()]
 
     env, duration = audio_envelope(audio)
-    ptimes = paragraph_times(audio, len(paras), duration)
+    voice_end = horn_start(audio, duration)
+    if voice_end:   # the horn at the end: Arnie keeps his mouth shut for it
+        env = env[:int(voice_end / FRAME)] + [0] * (len(env) - int(voice_end / FRAME))
+    ptimes = paragraph_times(audio, len(paras), voice_end or duration)
 
     def at(pi, pos):
         s, e = ptimes[pi]

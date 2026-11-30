@@ -99,6 +99,10 @@ between paragraphs. About 750–900 words (four to five minutes, with the standi
 
     tools/recap/make_audio.sh recaps/scripts/YYYY-MM-DD.txt recaps/audio/YYYY-MM-DD.mp3
 
+Every recording ends with the arena horn: the script adds
+`tools/recap/horn.wav` a second after the sign-off, on its own, every
+week (nothing to write in the script for it).
+
 Listen for (or at least check the length of) the result — about three
 minutes. If the voice trips on a name or a nickname, respell it the way
 it sounds in the script file only. For a name that keeps coming up, add
@@ -143,6 +147,12 @@ The file also carries two things that change every week:
   never pinned on a named player.
 - **The fan asleep in the stands**, wearing the colours of the team
   that lost by the most that night, with a different look each week.
+- **Fans with signs (optional).** When a league admin says somebody was
+  in the stands cheering with a sign, add them to the recap's entry in
+  `recaps/recaps.json` and they stand at the glass holding it up (up to
+  three; `♥` comes out as a red heart):
+
+      "fans": [{"sign": "I ♥ COOKIE", "team": "NOR"}, {"sign": "YOLO PULO!", "team": "NOR"}]
 
 ## 4. Put it on the site as a draft
 

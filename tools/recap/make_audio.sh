@@ -67,6 +67,15 @@ for para in "$WORK"/p*.txt; do
     echo "file '$wav'" >> "$WORK/list.txt"
 done
 
+# Every recap ends with the arena horn (tools/recap/horn.wav, 24 kHz mono),
+# a one-second breath after the sign-off. make_arnie.py knows to keep
+# Arnie's mouth shut while it blows.
+if [ -s "$HERE/horn.wav" ]; then
+    ffmpeg -hide_banner -loglevel error -y -f lavfi -i anullsrc=r=24000:cl=mono -t 1.0 "$WORK/hgap.wav"
+    echo "file '$WORK/hgap.wav'" >> "$WORK/list.txt"
+    echo "file '$HERE/horn.wav'" >> "$WORK/list.txt"
+fi
+
 ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i "$WORK/list.txt" -c copy "$WORK/all.wav"
 
 # Brought up to a comfortable speaking volume; nothing else is done to the voice.
