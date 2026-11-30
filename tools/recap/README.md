@@ -99,6 +99,11 @@ between paragraphs. About 750–900 words (four to five minutes, with the standi
 
     tools/recap/make_audio.sh recaps/scripts/YYYY-MM-DD.txt recaps/audio/YYYY-MM-DD.mp3
 
+It puts the league's end-of-game horn (`audio/horn.mp3`, made by
+`tools/horn/make_horn.py`) on the end, a second after Arnie's sign-off
+(`tools/recap/add_horn.sh`). `make_arnie.py` knows it's there and keeps
+his mouth shut while it plays.
+
 Listen for (or at least check the length of) the result — about three
 minutes. If the voice trips on a name or a nickname, respell it the way
 it sounds in the script file only. For a name that keeps coming up, add

@@ -492,7 +492,8 @@ async function loadGameDetail(gameId) {
 
     // The game as it is now -- it may have gone final while this loaded.
     const current = SCHEDULE.find(g => String(g.id) === key) || game;
-    const html = renderScheduleGameDetail(current, goals || [], periods || [], penalties || [], { live: current.status === "live" });
+    const html = gameHornBarHtml(current) +
+        renderScheduleGameDetail(current, goals || [], periods || [], penalties || [], { live: current.status === "live" });
 
     GAME_DETAIL_HTML[gameId] = { html, status: current.status };
     openGameDetailPanels(gameId).forEach(panel => {
@@ -532,6 +533,88 @@ function updateGameDetailPolling() {
         clearInterval(gameDetailTimer);
         gameDetailTimer = null;
     }
+}
+
+
+/* =========================================
+   THE HORN ON A WATCH-LIVE PANEL (see js/horn.js)
+
+   A live game's panel has a 🔊 button to turn the horn on or off. When
+   a game whose panel is open goes from live to Final, the horn sounds
+   once (never again for that game on this device). If the browser won't
+   let it play, or the sound is off, a "Final!" banner shows instead.
+   Pages without js/horn.js just skip all of this.
+   ========================================= */
+
+const GAME_HORN_STATUS = {};  // game id -> the status last seen, to spot live -> final
+const GAME_HORN_BANNER = {};  // game id -> true once a "Final!" banner should show
+
+function gameHornReady() {
+    return typeof JohlHorn !== "undefined";
+}
+
+function gameHornToggleLabel() {
+    return JohlHorn.soundOn() ? "🔊 Horn on" : "🔇 Horn off";
+}
+
+function gameHornBarHtml(game) {
+    if (!gameHornReady()) return "";
+    if (game.status === "live") {
+        const on = JohlHorn.soundOn();
+        return `
+            <div class="game-horn-bar">
+                <button type="button" class="game-horn-toggle ${on ? "is-on" : ""}" data-horn-toggle
+                    aria-pressed="${on ? "true" : "false"}" onclick="toggleGameHornSound()">${gameHornToggleLabel()}</button>
+                <span class="game-horn-note">${on ? "The horn sounds when this game goes Final." : "Turn it on to hear the horn when this game goes Final."}</span>
+            </div>
+        `;
+    }
+    if (game.status === "final" && GAME_HORN_BANNER[game.id]) {
+        return `
+            <div class="game-horn-banner" role="status">
+                <span class="game-horn-banner-title">📣 Final!</span>
+                <span class="game-horn-banner-score">${teamName(game.away)} ${game.awayScore ?? 0} – ${teamName(game.home)} ${game.homeScore ?? 0}</span>
+            </div>
+        `;
+    }
+    return "";
+}
+
+// The 🔊 button. The tap itself is what lets the browser play the horn later.
+function toggleGameHornSound() {
+    if (!gameHornReady()) return;
+    JohlHorn.setSoundOn(!JohlHorn.soundOn());
+    const on = JohlHorn.soundOn();
+    document.querySelectorAll("[data-horn-toggle]").forEach(button => {
+        button.textContent = gameHornToggleLabel();
+        button.classList.toggle("is-on", on);
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+        const note = button.parentElement && button.parentElement.querySelector(".game-horn-note");
+        if (note) note.textContent = on ? "The horn sounds when this game goes Final." : "Turn it on to hear the horn when this game goes Final.";
+    });
+}
+
+// Run every time the schedule is re-read (a live update). Only a change
+// seen happen while this page is open counts, so reloading the page on a
+// finished game never sets it off.
+function checkGameHorns() {
+    if (!gameHornReady()) return;
+    const watching = new Set([...GAME_DETAIL_OPEN.home, ...GAME_DETAIL_OPEN.schedule]);
+    SCHEDULE.forEach(game => {
+        const key = String(game.id);
+        const before = GAME_HORN_STATUS[key];
+        GAME_HORN_STATUS[key] = game.status;
+        if (before !== "live" || game.status !== "final" || !watching.has(key)) return;
+        if (JohlHorn.alreadyBlown(key)) return;
+        JohlHorn.markBlown(key);
+        const tryPlay = JohlHorn.soundOn() ? JohlHorn.play() : Promise.resolve(false);
+        tryPlay.then(played => {
+            if (played) return;
+            GAME_HORN_BANNER[game.id] = true;
+            if (GAME_DETAIL_HTML[game.id]) GAME_DETAIL_HTML[game.id].status = null;  // redraw with the banner
+            loadGameDetail(game.id);
+        });
+    });
 }
 
 
@@ -2869,7 +2952,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     // in real time. Re-render whatever's currently on screen so the Home
     // "next game" box, the Schedule page and Standings all stay current
     // without anyone needing to refresh.
+    checkGameHorns();   // just notes where each game stands now
     subscribeToGameUpdates(() => {
+        checkGameHorns();
         renderNextGame();
         renderSchedule(currentScheduleFilter);
         renderStandings();

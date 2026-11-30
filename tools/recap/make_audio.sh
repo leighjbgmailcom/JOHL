@@ -70,8 +70,11 @@ done
 ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i "$WORK/list.txt" -c copy "$WORK/all.wav"
 
 # Brought up to a comfortable speaking volume; nothing else is done to the voice.
-mkdir -p "$(dirname "$OUT")"
 ffmpeg -hide_banner -loglevel error -y -i "$WORK/all.wav" \
-    -af "volume=7.5dB,alimiter=limit=0.84:attack=5:release=80" -ar 44100 -ac 1 -b:a 96k "$OUT"
+    -af "volume=7.5dB,alimiter=limit=0.84:attack=5:release=80" -ar 44100 -ac 1 "$WORK/speech.wav"
+
+# Then the end-of-game horn, a second after the sign-off.
+mkdir -p "$(dirname "$OUT")"
+"$HERE/add_horn.sh" "$WORK/speech.wav" "$OUT"
 
 ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" | awk '{ printf "Wrote %s (%d:%02d)\n", out, $1 / 60, $1 % 60 }' out="$OUT"

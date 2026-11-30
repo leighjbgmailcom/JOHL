@@ -2273,7 +2273,30 @@ async function finalizeSheetGame() {
         updates.home_score = home;
     }
 
-    await setSheetGameStatus(updates, "There was a problem marking the game final.");
+    const game = sheetGame;
+    if (await setSheetGameStatus(updates, "There was a problem marking the game final.")) sheetBlowHorn(game);
+}
+
+// The end-of-game horn (js/horn.js), once per game on this device: a
+// reload, a re-save or a reopen-and-final-again stays quiet. In practice
+// it's a test only this screen hears -- nothing about the practice game
+// is saved, so it never reaches anyone watching.
+async function sheetBlowHorn(game) {
+    if (typeof JohlHorn === "undefined" || !game) return;
+    if (!SHEET_PRACTICE) {
+        if (JohlHorn.alreadyBlown(game.id)) return;
+        JohlHorn.markBlown(game.id);
+    }
+    const played = await JohlHorn.play();
+    if (game !== sheetGame) return;
+    const message = document.getElementById("sheet-signoff-message");
+    if (SHEET_PRACTICE) {
+        message.textContent = played
+            ? "📣 Test horn — practice only. Nobody else hears it."
+            : "📣 Test horn — practice only (your browser kept it quiet).";
+    } else {
+        message.textContent = played ? "📣 Final! Horn sounded." : "📣 Final!";
+    }
 }
 
 function reopenSheetGame() {
@@ -2341,7 +2364,11 @@ function setupSheetEvents() {
         else if (action === "show-side") setSheetActiveSide(button.dataset.side);
         else if (action === "attendance-all") setSheetAttendanceAll(button.dataset.side, button.dataset.check === "1");
         else if (action === "start") startSheetGame();
-        else if (action === "final") finalizeSheetGame();
+        else if (action === "final") {
+            // This tap is what lets the browser play the horn once it's saved.
+            if (typeof JohlHorn !== "undefined") JohlHorn.unlock();
+            finalizeSheetGame();
+        }
         else if (action === "reopen") reopenSheetGame();
     });
 

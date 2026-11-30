@@ -33,6 +33,11 @@ TEAM_WORDS = {
 }
 PERIOD_LEN = 1200
 FRAME = 0.04
+# Every recording ends with the league's horn, a second after the sign-off
+# (tools/recap/add_horn.sh). Only the speech before it is read here, so
+# Arnie's mouth stays shut while the horn goes.
+HORN_GAP = 1.0   # = HORN_GAP_MS in add_horn.sh
+HORN_FILE = os.path.join(ROOT, "audio", "horn.mp3")
 
 
 def rest(table, query):
@@ -49,8 +54,19 @@ def clock_secs(text):
     return int(m) * 60 + int(float(s))
 
 
-def audio_envelope(path):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+def media_length(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
+
+
+def speech_length(path):
+    """How long Arnie talks: the recording, less the horn on the end."""
+    return media_length(path) - HORN_GAP - media_length(HORN_FILE)
+
+
+def audio_envelope(path, limit):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-t", f"{limit:.3f}", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
                          capture_output=True, check=True).stdout
     a = np.frombuffer(raw, dtype=np.int16).astype(float) / 32768
     n = int(8000 * FRAME)
@@ -60,8 +76,8 @@ def audio_envelope(path):
     return [round(float(x), 2) for x in np.clip(r / p, 0, 1)], len(a) / 8000
 
 
-def silences(path):
-    out = subprocess.run(["ffmpeg", "-i", path, "-af", "silencedetect=noise=-35dB:d=0.35", "-f", "null", "-"],
+def silences(path, limit):
+    out = subprocess.run(["ffmpeg", "-i", path, "-t", f"{limit:.3f}", "-af", "silencedetect=noise=-35dB:d=0.35", "-f", "null", "-"],
                          capture_output=True, text=True).stderr
     starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", out)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", out)]
@@ -71,7 +87,7 @@ def silences(path):
 def paragraph_times(path, n, duration):
     """Start and end of each paragraph: the recording puts a pause between
     paragraphs that is longer than any pause inside one."""
-    sil = silences(path)
+    sil = silences(path, duration)
     first = sil[0][1] if sil and sil[0][0] < 0.05 else 0.05
     last = sil[-1][0] if sil and sil[-1][1] >= duration - 0.05 else duration
     inner = [s for s in sil if s[0] > first + 0.5 and s[1] < last - 0.5]
@@ -236,7 +252,7 @@ def main(date):
     if not paras and os.path.exists(script_path):
         paras = [re.sub(r"\s+", " ", p).strip() for p in open(script_path).read().split("\n\n") if p.strip()]
 
-    env, duration = audio_envelope(audio)
+    env, duration = audio_envelope(audio, speech_length(audio))
     ptimes = paragraph_times(audio, len(paras), duration)
 
     def at(pi, pos):

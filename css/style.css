@@ -1001,6 +1001,72 @@ tbody tr:hover {
     box-shadow: none;
 }
 
+/* The horn on a watch-live panel (js/horn.js, js/app.js) */
+.game-horn-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+}
+
+.game-horn-toggle {
+    font: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    color: #17212b;
+    background: white;
+    border: 1px solid #c9d1d8;
+    border-radius: 999px;
+    padding: 6px 14px;
+    min-height: 34px;
+    cursor: pointer;
+}
+
+.game-horn-toggle.is-on {
+    border-color: #c8102e;
+    color: #c8102e;
+}
+
+.game-horn-note {
+    font-size: 12px;
+    color: #687681;
+}
+
+.game-horn-banner {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    background: #c8102e;
+    color: white;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    animation: game-horn-pop .5s ease-out;
+}
+
+.game-horn-banner-title {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+}
+
+.game-horn-banner-score {
+    font-weight: bold;
+}
+
+@keyframes game-horn-pop {
+    0% { transform: scale(.94); opacity: 0; }
+    60% { transform: scale(1.02); opacity: 1; }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .game-horn-banner { animation: none; }
+}
+
 .schedule-detail-section {
     margin-bottom: 16px;
 }
