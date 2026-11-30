@@ -82,7 +82,10 @@ function drawArnieMoustache(c) {
 
 // All the drawing for one recap. Returns frame(now, t, speaking), which
 // paints the whole picture onto the canvas for that moment.
-function arnieEngine(canvas, data, assets, dateLabel, moustache, fans) {
+// hat (optional): {off, nohat, cap} for a recap whose recaps.json entry has
+// "hat_off": seconds -- Arnie throws his cap at that moment (it flies off
+// the top of the picture) and reads the rest bareheaded (scene-nohat.webp).
+function arnieEngine(canvas, data, assets, dateLabel, moustache, fans, hat) {
     const ENV = data.env || [];
     const CAPS = data.caps || [], KF = data.kf || [], GAMES = data.games || [], FLIPS = data.flips || [];
     const DATE_LABEL = dateLabel;
@@ -442,7 +445,9 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache, fans) {
 
     function frame(now, t, speaking) {
       const sec = now / 1000, live = speaking || t > 0;
-      fx.drawImage(img, 0, 0);
+      const hatGone = !!(hat && live && t >= hat.off);
+      const base = hatGone ? hat.nohat : img;
+      fx.drawImage(base, 0, 0);
       drawSleeper(fx, now);
       drawFans(fx, now);
       drawIce(fx, now);
@@ -469,7 +474,7 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache, fans) {
         // lower lip and chin slide down in thin strips, chin line stays put
         for (let x = 612; x < 690; x += 2) {
           const top = Math.ceil(cy(x + 1)) + 1, sh = BOT - top, d = o * kx(x + 1);
-          if (sh > 2 && d > 0.2) fx.drawImage(img, x, top, 2, sh, x, top + d, 2, sh - d);
+          if (sh > 2 && d > 0.2) fx.drawImage(base, x, top, 2, sh, x, top + d, 2, sh - d);
         }
       }
       if (moustache) drawArnieMoustache(fx);
@@ -491,6 +496,17 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache, fans) {
       const gr = hx.createRadialGradient(0, 0, 0, 0, 0, HEAD.rx); gr.addColorStop(0.8, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       hx.fillStyle = gr; hx.beginPath(); hx.arc(0, 0, HEAD.rx, 0, Math.PI * 2); hx.fill(); hx.restore();
       ctx.drawImage(HC, HB.x, HB.y);
+      // the cap on its way up into row four
+      if (hatGone && t - hat.off < 1.4) {
+        const p = (t - hat.off) / 1.4;
+        ctx.save();
+        ctx.globalAlpha = p > 0.75 ? (1 - p) / 0.25 : 1;
+        ctx.translate(647 + 230 * p, 400 - 620 * p + 380 * p * p);
+        ctx.rotate(-p * 5.5);
+        const s2 = 1 - 0.35 * p; ctx.scale(s2, s2);
+        ctx.drawImage(hat.cap, -142, -82);
+        ctx.restore();
+      }
       return live;
     }
 
@@ -591,8 +607,16 @@ async function mountArniePlayer(element, recap) {
         requestAnimationFrame(loop);
     }
 
-    arnieAssets().then(assets => {
-        frame = arnieEngine(canvas, data, assets, arnieDateLabel(recap.date), !!recap.moustache, recap.fans);
+    const hatOff = Number(recap.hat_off);
+    const hatAssets = hatOff > 0
+        ? Promise.all([
+            arnieLoadImage("recaps/arnie/scene/scene-nohat.webp?v=" + ARNIE_ASSET_VERSION),
+            arnieLoadImage("recaps/arnie/scene/cap.webp?v=" + ARNIE_ASSET_VERSION)
+          ]).then(([nohat, cap]) => ({ off: hatOff, nohat, cap })).catch(() => null)
+        : Promise.resolve(null);
+
+    Promise.all([arnieAssets(), hatAssets]).then(([assets, hat]) => {
+        frame = arnieEngine(canvas, data, assets, arnieDateLabel(recap.date), !!recap.moustache, recap.fans, hat);
         paint(performance.now());
     }).catch(() => arniePlainAudio(element, recap));
 

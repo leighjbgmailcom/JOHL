@@ -6,7 +6,7 @@
       "date": "2026-11-29",
       "draft": true,
       "title": "Three hat tricks in one game, KP catches McPherson, and the Nordiques go nine and oh in a shootout",
-      "audio": "recaps/audio/2026-11-29.mp3?v=5",
+      "audio": "recaps/audio/2026-11-29.mp3?v=6",
       "text": [
         "Arnie Jordan here, coming to you from row three at Jordan Arena, with the Rinkside Report. Sunday, November twenty-ninth. My nephew came through. A laptop! A real one, with a pizza place sticker on the lid. I type with one finger, like I'm ringing a doorbell that owes me money.",
         "The early game, the RegattaSport Nordiques at Dawson's Oilers, and we had a crowd! More fans in the stands cheering for the first game than this league has ever seen. I had to share my row. Row three has never had to share.",
@@ -19,11 +19,11 @@
         "Here's one for the comments under this report on the league website. Leafs, you were down seven to one and outscored them four to one after that. Where was that in the first half? I read every comment, and I write back.",
         "The late game, the J.E. Culp Habs at The Keg Canucks. Eighteen goals, and not one penalty. Nobody had time. Pundy scored fifty-four seconds in, from Goodie and Koke, and on that second Rico came out and Levar went in. Then the Habs went to work. KP from Dixon. Hunt from Greg Penney. Greg Penney from Jim Culp and Hunt. Then Hunt again, four to one.",
         "Twelve seconds into the second, Dixon, all by himself, five to one. Then the Canucks came back: Goodie, Bowen and New Guy. Five to four. Then Greg Penney scored, and on that second Rennie came out and The Plug went in. Six to four.",
-        "In the third, Ort, from Crandles and Bigger. Bowen. Then Hunt, and that's a hat trick. I threw my toque. KP. Dixon. Wes Short. Then Dixon again, hat trick number two. I was out of toques, so I threw my coffee lid. Then Bowen, with thirty-four seconds left, hat trick number three. I nearly threw the laptop. Eleven to seven Habs, final.",
+        "In the third, Ort, from Crandles and Bigger. Bowen. Then Hunt, and that's a hat trick. I threw my hat. KP. Dixon. Wes Short. Then Dixon again, hat trick number two. I was out of hats, so I threw my coffee lid. Then Bowen, with thirty-four seconds left, hat trick number three. I nearly threw the laptop. Eleven to seven Habs, final.",
         "Dixon, three goals and five points. Dixon and KP set each other up so often in the third, it looked like a hot potato at a church picnic. And Peters set up all three Bowen goals. Peters, Bowen, just tape your sticks together. And Rennie and The Plug split eleven goals like a restaurant bill nobody wanted.",
         "The big board, nine games in. The scoring race is a tie! McPherson got held off the score sheet last night, and KP caught him at twenty-four points. Pierce and Moorzey are tied right behind them at twenty-three. In net, Dawson is on top at two ninety-nine, Trigg is second at three oh seven, and JMAC third at three seventy-six. In the standings, the Nordiques are nine and oh, eighteen points. The Oilers have twelve, the Habs nine, the Senators eight, the Leafs seven, and the Canucks four.",
-        "One more for the comments. Three hat tricks in one game. Whose was the prettiest: Hunt's, Dixon's, or Bowen's with thirty-four seconds left? And who's buying me a new toque? Make your case under this report on the league website. I read every one, and I write back.",
-        "And a word for the fellas upstairs behind the glass. Between games they were passing the batoon, and Craigy had the floor with his yogurt stories. I don't know what's in the yogurt, and I'm not asking. So that's your week. Thirty-five goals, three hat tricks, one shootout, and a toque I'm never getting back. If I got your name wrong, or gave your goal to the fella beside you, take it up with the refs, the timekeeper, and how fast you guys skate out there. This has been Arnie Jordan with the Rinkside Report."
+        "One more for the comments. Three hat tricks in one game. Whose was the prettiest: Hunt's, Dixon's, or Bowen's with thirty-four seconds left? And who's buying me a new hat? Make your case under this report on the league website. I read every one, and I write back.",
+        "And a word for the fellas upstairs behind the glass. Between games they were passing the batoon, and Craigy had the floor with his yogurt stories. I don't know what's in the yogurt, and I'm not asking. So that's your week. Thirty-five goals, three hat tricks, one shootout, and a hat I'm never getting back. If I got your name wrong, or gave your goal to the fella beside you, take it up with the refs, the timekeeper, and how fast you guys skate out there. This has been Arnie Jordan with the Rinkside Report."
       ],
       "notepad": [
         [
@@ -49,7 +49,7 @@
         null,
         [
           "HAT TRICKS:",
-          "Hunt - toque",
+          "Hunt - my hat",
           "Dixon - coffee lid",
           "Bowen - laptop??",
           "HABS 11 CANUCKS 7"
@@ -61,7 +61,7 @@
           "35 goals",
           "3 hat tricks",
           "upstairs: batoon",
-          "!0 toques left",
+          "!hat: gone",
           "HORN!!"
         ]
       ],
@@ -74,7 +74,8 @@
           "sign": "YOLO PULO!",
           "team": "NOR"
         }
-      ]
+      ],
+      "hat_off": 202.1
     },
     {
       "date": "2026-11-22",

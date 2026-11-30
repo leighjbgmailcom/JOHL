@@ -153,6 +153,11 @@ The file also carries two things that change every week:
   three; `♥` comes out as a red heart):
 
       "fans": [{"sign": "I ♥ COOKIE", "team": "NOR"}, {"sign": "YOLO PULO!", "team": "NOR"}]
+- **Arnie throws his hat (optional).** Give `"hat_off"`, the second in
+  the recording when he throws it, and his cap flies up out of the
+  picture and he reads the rest bareheaded (`scene/scene-nohat.webp`,
+  `scene/cap.webp`). Used on Nov 29, 2026 for the hat tricks. Arnie says
+  "hat", never "toque": the voice can't say toque properly.
 
 ## 4. Put it on the site as a draft
 
