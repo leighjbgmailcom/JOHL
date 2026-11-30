@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts the league's end-of-game horn (audio/horn.mp3) on the end of a
-# Rinkside Report, a second after Arnie's sign-off.
+# Rinkside Report, 0.4 seconds after Arnie's sign-off.
 #
 #   tools/recap/add_horn.sh speech.mp3 out.mp3
 #
@@ -14,8 +14,8 @@ IN=${1:?usage: add_horn.sh <speech.mp3|wav> <out.mp3>}
 OUT=${2:?usage: add_horn.sh <speech.mp3|wav> <out.mp3>}
 HERE=$(cd "$(dirname "$0")" && pwd)
 HORN="$HERE/../../audio/horn.mp3"
-HORN_GAP_MS=1000  # seconds of quiet between "...the Rinkside Report." and the horn
-HORN_LEVEL=1dB    # the horn is all noise; this sits it just above Arnie's voice
+HORN_GAP_MS=400   # milliseconds of quiet between "...the Rinkside Report." and the horn, as on the Movember video
+HORN_LEVEL=-15.9dB  # about 9 dB under Arnie's voice, as on the Movember video
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

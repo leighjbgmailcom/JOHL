@@ -33,10 +33,10 @@ TEAM_WORDS = {
 }
 PERIOD_LEN = 1200
 FRAME = 0.04
-# Every recording ends with the league's horn, a second after the sign-off
+# Every recording ends with the league's horn, 0.4 seconds after the sign-off
 # (tools/recap/add_horn.sh). Only the speech before it is read here, so
 # Arnie's mouth stays shut while the horn goes.
-HORN_GAP = 1.0   # = HORN_GAP_MS in add_horn.sh
+HORN_GAP = 0.4   # = HORN_GAP_MS in add_horn.sh
 HORN_FILE = os.path.join(ROOT, "audio", "horn.mp3")
 
 
