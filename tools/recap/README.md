@@ -99,8 +99,8 @@ between paragraphs. About 750–900 words (four to five minutes, with the standi
 
     tools/recap/make_audio.sh recaps/scripts/YYYY-MM-DD.txt recaps/audio/YYYY-MM-DD.mp3
 
-It puts the league's end-of-game horn (`audio/horn.mp3`, made by
-`tools/horn/make_horn.py`) on the end, 0.4 seconds after Arnie's sign-off
+It puts the horn from the Movember special (`tools/recap/horn-movember.mp3`,
+cut from that video) on the end, 0.4 seconds after Arnie's sign-off
 (`tools/recap/add_horn.sh`). `make_arnie.py` knows it's there and keeps
 his mouth shut while it plays.
 
