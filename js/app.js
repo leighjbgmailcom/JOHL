@@ -2818,7 +2818,8 @@ function renderHomeRecap(date) {
 
     // A small bar that links to the full report (Arnie on camera) on the
     // Recaps page; the home page doesn't play it itself.
-    const face = recap.moustache ? "recaps/arnie/scene/face-movember.jpg" : "recaps/arnie/scene/face.jpg";
+    const face = recap.moustache ? "recaps/arnie/scene/face-movember.jpg"
+        : recap.winter_hat ? "recaps/arnie/scene/face-winterhat.jpg" : "recaps/arnie/scene/face.jpg";
     element.innerHTML = `
         <a class="home-recap-bar" href="recaps.html?date=${esc(recap.date)}">
             <img class="home-recap-face" src="${face}" alt="" width="56" height="56">

@@ -43,6 +43,11 @@ between paragraphs. About 750–900 words (four to five minutes, with the standi
   his tiny audience — and don't repeat last week's jokes word for word.
 - A paragraph or two a game: the score, who drove it, the turning point,
   a goalie note, the penalty box. Finish with the night as a whole.
+- **Goalie changes are routine.** Both teams change goalies at the
+  whistle around the halfway mark; that's how the league plays it, not a
+  coincidence. Call the goal that caused the whistle first, then say
+  plainly who came in for whom ("at that whistle the goalies changed,
+  Shannon in for Buynink"). No running bit about it.
 - **Call them what the room calls them.** A player with a `nickname` in
   the `players` table is called by it, every time: "Craigy", "HoundDog",
   "The Plug". Everybody else goes by his last name alone ("McPherson had
@@ -153,6 +158,11 @@ The file also carries two things that change every week:
   three; `♥` comes out as a red heart):
 
       "fans": [{"sign": "I ♥ COOKIE", "team": "NOR"}, {"sign": "YOLO PULO!", "team": "NOR"}]
+- **Arnie's winter hat (optional).** `"winter_hat": true` puts him in
+  his knit hat with earflaps, a pom-pom and the JOHL patch
+  (`scene/scene-winterhat.webp`, made by `tools/recap/make_winter_hat.py`),
+  and the home page shows `scene/face-winterhat.jpg`. First worn Dec 6,
+  2026, after he threw his cap on Nov 29.
 - **Arnie throws his hat (optional).** Give `"hat_off"`, the second in
   the recording when he throws it, and his cap flies up out of the
   picture and he reads the rest bareheaded (`scene/scene-nohat.webp`,

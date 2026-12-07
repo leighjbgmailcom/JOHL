@@ -615,7 +615,14 @@ async function mountArniePlayer(element, recap) {
           ]).then(([nohat, cap]) => ({ off: hatOff, nohat, cap })).catch(() => null)
         : Promise.resolve(null);
 
-    Promise.all([arnieAssets(), hatAssets]).then(([assets, hat]) => {
+    // "winter_hat": true -- Arnie in his knit hat with earflaps, a pom-pom
+    // and the JOHL patch (scene-winterhat.webp, tools/recap/make_winter_hat.py)
+    const winterScene = recap.winter_hat
+        ? arnieLoadImage("recaps/arnie/scene/scene-winterhat.webp?v=" + ARNIE_ASSET_VERSION).catch(() => null)
+        : Promise.resolve(null);
+
+    Promise.all([arnieAssets(), hatAssets, winterScene]).then(([assets, hat, winter]) => {
+        if (winter) assets = Object.assign({}, assets, { scene: winter });
         frame = arnieEngine(canvas, data, assets, arnieDateLabel(recap.date), !!recap.moustache, recap.fans, hat);
         paint(performance.now());
     }).catch(() => arniePlainAudio(element, recap));
