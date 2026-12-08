@@ -164,6 +164,7 @@ function buildEmail(show: string, host: string, recap: any, scores: any[]) {
                 </tr>
               </table>
               <p style="margin:22px 0 0;font-size:13px;line-height:1.5;color:#6b7a8a;text-align:center;">A few minutes of your week. Press play, or read along on the page.</p>
+              <p style="margin:18px 0 0;padding:14px 16px;background:#f3f6f9;border-radius:8px;font-size:15px;line-height:1.5;color:#0b2239;text-align:center;"><strong>Have your say.</strong> Chirp a buddy or tip your hat to another team in the <a href="${link}#comments-${recap.date}" style="color:#c8102e;font-weight:700;">comments under the report</a>. ${esc(host)} reads every one and writes back. Next game night, tell him what the score sheet missed before he writes it up.</p>
             </td>
           </tr>
           <tr>
@@ -192,6 +193,8 @@ function buildEmail(show: string, host: string, recap: any, scores: any[]) {
     teaser,
     "",
     `Hear the full recap: ${link}`,
+    "",
+    `Have your say: chirp a buddy or tip your hat to another team in the comments under the report. ${host} reads every one and writes back. Next game night, tell him what the score sheet missed before he writes it up.`,
     "",
     `You're getting this because you're on a JOHL roster this season. ${host} is a made-up character - the goals and scores are real, straight from the league's score sheets, and the rest of his notes are written and voiced by computer for a laugh. Don't want these? Reply to this email and we'll take you off the list.`,
   ]

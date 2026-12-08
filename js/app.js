@@ -332,7 +332,10 @@ function renderLatestResults() {
     element.innerHTML = homeGameDayHtml(games);
     section.hidden = false;
 
-    renderHomeRecap(tonight ? null : games[0].date);
+    // Once the first game's under way and until the report is out, the
+    // strip asks the players to tell Arnie what the score sheet missed.
+    const started = games.some(game => game.status === "live" || game.status === "final");
+    renderHomeRecap(games[0].date, started);
 }
 
 function renderNextGame() {
@@ -2776,6 +2779,7 @@ function setupMobileNav() {
 
 let HOME_RECAPS = null;        // recaps.json, once it's been read
 let HOME_RECAP_WANTED = null;  // the game date the strip is for
+let HOME_RECAP_STARTED = false; // that night's first game has started
 
 async function loadHomeRecaps() {
     try {
@@ -2787,25 +2791,27 @@ async function loadHomeRecaps() {
         HOME_RECAPS = { recaps: [] };
     }
 
-    renderHomeRecap(HOME_RECAP_WANTED);
+    renderHomeRecap(HOME_RECAP_WANTED, HOME_RECAP_STARTED);
 }
 
-function renderHomeRecap(date) {
+function renderHomeRecap(date, started) {
     const element = document.getElementById("home-recap");
     if (!element) return;
 
     HOME_RECAP_WANTED = date;
+    HOME_RECAP_STARTED = !!started;
     if (!HOME_RECAPS) return;   // still on its way; loadHomeRecaps() calls back
 
     const recap = date
         ? (HOME_RECAPS.recaps || []).find(entry => entry.date === date && !entry.draft)
         : null;
+    const tip = !recap && date && started;
 
-    const key = recap ? `${recap.date}|${recap.audio}|${recap.title}` : "";
+    const key = recap ? `${recap.date}|${recap.audio}|${recap.title}` : (tip ? `tip|${date}` : "");
     if (element.dataset.recap === key) return;
     element.dataset.recap = key;
 
-    if (!recap) {
+    if (!recap && !tip) {
         element.hidden = true;
         element.innerHTML = "";
         return;
@@ -2816,10 +2822,30 @@ function renderHomeRecap(date) {
     const show = HOME_RECAPS.show || "Rinkside Report";
     const host = HOME_RECAPS.host || "Arnie Jordan";
 
+    // Arnie's face as he looked in his latest report (Movember, winter hat).
+    const faceFor = entry => entry && entry.moustache ? "recaps/arnie/scene/face-movember.jpg"
+        : entry && entry.winter_hat ? "recaps/arnie/scene/face-winterhat.jpg" : "recaps/arnie/scene/face.jpg";
+
+    if (tip) {
+        const latest = (HOME_RECAPS.recaps || []).filter(entry => !entry.draft)
+            .sort((a, b) => b.date.localeCompare(a.date))[0];
+        element.innerHTML = `
+            <a class="home-recap-bar is-tip" href="recaps.html#tell-arnie">
+                <img class="home-recap-face" src="${faceFor(latest)}" alt="" width="56" height="56">
+                <span class="home-recap-words">
+                    <span class="home-recap-date">Before ${esc(host)}'s report</span>
+                    <strong>Saw something the score sheet missed? Tell Arnie.</strong>
+                </span>
+                <span class="home-recap-go">&#9998; Tell Arnie</span>
+            </a>
+        `;
+        element.hidden = false;
+        return;
+    }
+
     // A small bar that links to the full report (Arnie on camera) on the
     // Recaps page; the home page doesn't play it itself.
-    const face = recap.moustache ? "recaps/arnie/scene/face-movember.jpg"
-        : recap.winter_hat ? "recaps/arnie/scene/face-winterhat.jpg" : "recaps/arnie/scene/face.jpg";
+    const face = faceFor(recap);
     element.innerHTML = `
         <a class="home-recap-bar" href="recaps.html?date=${esc(recap.date)}">
             <img class="home-recap-face" src="${face}" alt="" width="56" height="56">

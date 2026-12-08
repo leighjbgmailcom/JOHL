@@ -167,8 +167,9 @@ function recapHtml(recap, show, host, isFeatured) {
                 <p class="recap-signoff">— ${recapEsc(host)}, ${recapEsc(show)}</p>
             </details>
 
-            ${recap.draft ? "" : `<section class="recap-comments" data-date="${recapEsc(recap.date)}">
+            ${recap.draft ? "" : `<section class="recap-comments" id="comments-${recapEsc(recap.date)}" data-date="${recapEsc(recap.date)}">
                 <h4>Dressing room chatter</h4>
+                <p class="recap-comments-lead">Chirp a buddy, tip your hat to another team, or tell Arnie what he got wrong. He reads every comment and writes back.</p>
                 <ol class="recap-comment-list"><li class="recap-comment-empty">Loading…</li></ol>
                 <div class="recap-comment-form"></div>
             </section>`}
@@ -179,6 +180,51 @@ function recapHtml(recap, show, host, isFeatured) {
         </article>
     `;
 }
+
+/* -----------------------------------------
+   BEFORE THE REPORT: from the first puck drop on game night until that
+   night's report is published, a "Tell Arnie" box sits at the top of
+   this page. Players add what the score sheet doesn't show; Arnie reads
+   them before he writes (tools/recap/README.md, step 1). They're plain
+   comments under that game date, so once the report is up they're
+   already sitting under it.
+   ----------------------------------------- */
+
+// The game night still waiting for its report, or null. Only the latest
+// night that's started, and only for the week after it.
+function recapTipDate(allRecaps) {
+    const today = todayISO();
+    const played = SCHEDULE
+        .filter(game => !game.noGames && game.date <= today && (game.status === "live" || game.status === "final"))
+        .map(game => game.date)
+        .sort();
+    const last = played[played.length - 1];
+    if (!last) return null;
+    if (allRecaps.some(recap => recap.date === last && !recap.draft)) return null;
+    const [y, m, d] = last.split("-").map(Number);
+    const [ty, tm, td] = today.split("-").map(Number);
+    const days = (Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86400000;
+    return days <= 6 ? last : null;
+}
+
+function recapTipHtml(date) {
+    const tonight = date === todayISO();
+    return `
+        <article class="recap recap-tip" id="tell-arnie">
+            <p class="eyebrow">${recapEsc(formatDateISO(date))} &middot; Before the report</p>
+            <h3>Tell Arnie what the score sheet missed</h3>
+            <p class="recap-tip-lead">Arnie's writing up ${tonight ? "tonight's" : "Sunday's"} games for the next Rinkside Report.
+                Saw something that never made the sheet? A robbery of a save, a goal that went in off somebody's backside,
+                a bench that wouldn't stop chirping? Tell him here and he might work it in.
+                Your comment stays up under the report once it's out.</p>
+            <section class="recap-comments is-tip" data-date="${recapEsc(date)}">
+                <ol class="recap-comment-list"><li class="recap-comment-empty">Loading…</li></ol>
+                <div class="recap-comment-form"></div>
+            </section>
+        </article>
+    `;
+}
+
 
 /* -----------------------------------------
    SHARING: one Share button. On a phone it opens the phone's own share
@@ -272,10 +318,12 @@ const RECAP_COMMENT_COLUMNS = "id, recap_date, author_id, author_name, body, cre
 
 // Arnie reads the comments twice a day (a scheduled task, lunch and
 // supper time) and answers each one; the player gets an email when he does.
-function arnieWillAnswer(list, comment) {
+function arnieWillAnswer(list, comment, isTip) {
     const note = document.createElement("li");
     note.className = "recap-comment is-arnie is-typing";
-    note.innerHTML = `<div class="recap-comment-head"><strong>Arnie Jordan</strong></div><p>Arnie reads the comments at lunch and suppertime. You'll get an email when he writes back.</p>`;
+    note.innerHTML = `<div class="recap-comment-head"><strong>Arnie Jordan</strong></div><p>${isTip
+        ? "Got it. Arnie reads these before he writes the report, and he answers at lunch and suppertime. You'll get an email when he does."
+        : "Arnie reads the comments at lunch and suppertime. You'll get an email when he writes back."}</p>`;
     const mineEl = list.querySelector(`[data-id="${comment.id}"]`);
     if (mineEl) mineEl.after(note); else list.appendChild(note);
 }
@@ -306,13 +354,15 @@ async function loadRecapComments(root) {
         const mine = (data || []).filter(comment => comment.recap_date === section.dataset.date);
         list.innerHTML = error
             ? `<li class="recap-comment-empty">Comments couldn't be loaded right now.</li>`
-            : (mine.length ? recapThreadHtml(mine) : `<li class="recap-comment-empty">No comments yet. Get the chirps going.</li>`);
+            : (mine.length ? recapThreadHtml(mine) : `<li class="recap-comment-empty">${section.classList.contains("is-tip")
+                ? "Nothing yet. Be the first to tip Arnie off."
+                : "No comments yet. Get the chirps going."}</li>`);
         setupRecapCommentForm(section);
     });
 
     // Arrived from the "Arnie wrote back" email: go to that conversation.
     const target = location.hash && document.getElementById(location.hash.slice(1));
-    if (target) target.scrollIntoView({ block: "center" });
+    if (target) target.scrollIntoView({ block: target.id === "tell-arnie" ? "start" : "center" });
 }
 
 function setupRecapCommentForm(section) {
@@ -322,9 +372,10 @@ function setupRecapCommentForm(section) {
     if (!RECAP_ME) {
         holder.innerHTML = `<p class="recap-comment-signin"><a href="index.html?login=1&redirect=recaps.html">Sign in</a> to leave a comment.</p>`;
     } else {
+        const isTip = section.classList.contains("is-tip");
         holder.innerHTML = `
             <form>
-                <textarea maxlength="600" rows="2" placeholder="Chirp away (keep it about the hockey)…" required></textarea>
+                <textarea maxlength="600" rows="2" placeholder="${isTip ? "What should Arnie know about the games? (keep it about the hockey)…" : "Chirp away (keep it about the hockey)…"}" required></textarea>
                 <button type="submit">Post</button>
             </form>
         `;
@@ -351,7 +402,7 @@ function setupRecapCommentForm(section) {
             if (empty) empty.remove();
             list.insertAdjacentHTML("beforeend", recapCommentHtml(data));
             box.value = "";
-            arnieWillAnswer(list, data);
+            arnieWillAnswer(list, data, isTip);
         });
     }
 
@@ -399,8 +450,13 @@ async function renderRecaps() {
     // Every goal behind those nights' scores, for the goal-by-goal lists.
     await loadRecapGoals(recaps.map(recap => recap.date));
 
+    // Game night with no report out yet: the "Tell Arnie" box goes first.
+    const tipDate = recapTipDate(data.recaps || []);
+    const tipHtml = tipDate ? recapTipHtml(tipDate) : "";
+
     if (!recaps.length) {
-        element.innerHTML = `<p class="recap-empty">No recaps yet. The first one lands the day after the next game night.</p>`;
+        element.innerHTML = tipHtml + `<p class="recap-empty">No recaps yet. The first one lands the day after the next game night.</p>`;
+        if (tipHtml) loadRecapComments(element);
         return;
     }
 
@@ -409,7 +465,7 @@ async function renderRecaps() {
     const wanted = params.get("date");
     const featured = recaps.find(recap => recap.date === wanted) || recaps[0];
 
-    element.innerHTML = recaps
+    element.innerHTML = tipHtml + recaps
         .map(recap => recapHtml(recap, data.show, data.host, recap === featured))
         .join("");
 
