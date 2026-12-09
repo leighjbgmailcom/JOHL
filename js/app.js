@@ -2838,6 +2838,14 @@ function renderHomeRecap(date, started) {
                 </span>
                 <span class="home-recap-go">&#9998; Tell Arnie</span>
             </a>
+            <a class="home-recap-bar is-tip" href="interview.html">
+                <img class="home-recap-face" src="${faceFor(latest)}" alt="" width="56" height="56">
+                <span class="home-recap-words">
+                    <span class="home-recap-date">Post-game interview</span>
+                    <strong>Give Arnie 30 seconds on your game.</strong>
+                </span>
+                <span class="home-recap-go">&#127908; Talk to Arnie</span>
+            </a>
         `;
         element.hidden = false;
         return;

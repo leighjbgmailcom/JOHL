@@ -8,7 +8,7 @@
     <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png?v=48">
     <link rel="icon" href="images/icons/icon-192.png?v=48">
     <title>Admin | Jordan Oldtimers Hockey League</title>
-    <link rel="stylesheet" href="css/style.css?v=57">
+    <link rel="stylesheet" href="css/style.css?v=58">
 
     <style>
         .admin-panel {
@@ -278,6 +278,7 @@
         <button class="admin-tab" data-tab="schedule">Schedule</button>
         <button class="admin-tab" data-tab="teams">Teams</button>
         <button class="admin-tab" data-tab="sponsors">Sponsors</button>
+        <button class="admin-tab" data-tab="interviews">Interviews</button>
         <button class="admin-tab" data-tab="traffic">Traffic</button>
     </div>
 
@@ -759,6 +760,26 @@
     </div>
 
 
+    <div class="admin-tab-panel" id="admin-tab-interviews">
+
+    <div class="admin-panel">
+
+        <div class="traffic-head">
+            <h3>Post-Game Interviews</h3>
+            <label class="traffic-range">Game night
+                <select id="interview-night"></select>
+            </label>
+        </div>
+        <p class="traffic-note">Players record these on the "Talk to Arnie" page (interview.html). Nothing plays on the site until it's <strong>On the site</strong>. Arnie's Monday report suggests the best ones (they show as <strong>Arnie's pick</strong>) and they go up when you say "send it". You can also put one up, or take one down, here any time.
+            To try it yourself, open <a href="interview.html">interview.html</a> (add <code>?date=2026-12-06</code> for an earlier night); your clips are marked as tests.</p>
+
+        <div id="interview-body"><p>Loading…</p></div>
+
+    </div>
+
+    </div>
+
+
     <div class="admin-tab-panel" id="admin-tab-traffic">
 
     <div class="admin-panel">
@@ -806,9 +827,9 @@
 <script src="js/header.js?v=49"></script>
 <script src="js/install.js?v=48"></script>
 <script src="js/db.js?v=48"></script>
-<script src="js/app.js?v=55"></script>
+<script src="js/app.js?v=56"></script>
 <script src="js/auth.js?v=48"></script>
-<script src="js/admin.js?v=49"></script>
+<script src="js/admin.js?v=50"></script>
 
 </body>
 </html>

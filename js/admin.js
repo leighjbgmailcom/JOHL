@@ -1464,6 +1464,7 @@ async function initAdminPage() {
 
     setupAdminTabs();
     setupTrafficTab();
+    setupInterviewsTab();
 
     document.getElementById("game-away-team").innerHTML = teamOptionsHtml();
     document.getElementById("game-home-team").innerHTML = teamOptionsHtml();
@@ -1517,7 +1518,7 @@ async function initAdminPage() {
 const TRAFFIC_PAGE_NAMES = {
     index: "Home", schedule: "Schedule", standings: "Standings", leaders: "Leaders",
     teams: "Teams", players: "Players", recaps: "Rinkside Report", live: "Live games",
-    sheet: "Score Sheet", constitution: "Constitution", admin: "Admin"
+    sheet: "Score Sheet", constitution: "Constitution", admin: "Admin", interview: "Talk to Arnie"
 };
 
 function setupTrafficTab() {
@@ -1594,6 +1595,118 @@ async function loadTraffic() {
         ${table(["Site", "Visits"], refRows)}
         <p class="traffic-note">Visits from the recap email usually show up as "mail.google.com" or similar, or not at all when someone taps the link in a mail app.</p>
     `;
+}
+
+
+/* =========================================
+   INTERVIEWS TAB -- post-game interviews from interview.html
+   (supabase-migrations/016_post_game_interviews.sql). Play each clip,
+   read what was said (once the Monday report has written it out), and
+   put it on the site or take it down.
+   ========================================= */
+
+const INTERVIEW_STATUS = {
+    new: "Waiting", picked: "Arnie's pick", shown: "On the site", hidden: "Not used"
+};
+
+function setupInterviewsTab() {
+    const tab = document.querySelector('.admin-tab[data-tab="interviews"]');
+    const select = document.getElementById("interview-night");
+    if (!tab || !select) return;
+    let loaded = false;
+    tab.addEventListener("click", async () => {
+        if (loaded) return;
+        loaded = true;
+        const { data } = await supabaseClient.from("game_interviews").select("game_date").order("game_date", { ascending: false });
+        const nights = [...new Set((data || []).map(row => row.game_date))];
+        select.innerHTML = nights.length
+            ? nights.map(d => `<option value="${d}">${formatDateISO(d)}</option>`).join("")
+            : `<option value="">No interviews yet</option>`;
+        loadInterviews();
+    });
+    select.addEventListener("change", loadInterviews);
+}
+
+async function loadInterviews() {
+    const body = document.getElementById("interview-body");
+    const night = document.getElementById("interview-night").value;
+    if (!night) {
+        body.innerHTML = `<p class="traffic-note">No interviews yet. They'll show up here after players use "Talk to Arnie".</p>`;
+        return;
+    }
+    body.innerHTML = "<p>Loading…</p>";
+
+    const { data, error } = await supabaseClient
+        .from("game_interviews")
+        .select("id, author_name, team_id, question, audio_path, seconds, transcript, status, label, quote, is_test, created_at")
+        .eq("game_date", night)
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        body.innerHTML = `<p>Couldn't load the interviews. ${trafficEsc(error.message)}</p>`;
+        return;
+    }
+
+    body.innerHTML = `<ol class="recap-interview-list">${data.map(row => {
+        const team = TEAMS.find(t => String(t.id) === String(row.team_id));
+        return `
+            <li class="recap-interview ${row.status === "picked" ? "is-picked" : ""}" data-id="${row.id}" data-path="${trafficEsc(row.audio_path)}">
+                <span class="recap-interview-label">${trafficEsc(INTERVIEW_STATUS[row.status] || row.status)}${row.is_test ? " &middot; test" : ""}${row.label ? ` &middot; ${trafficEsc(row.label)}` : ""}</span>
+                <div class="recap-interview-by">
+                    <strong>${trafficEsc(row.author_name)}</strong>
+                    ${team ? `<span>${trafficEsc(team.name)}</span>` : ""}
+                    <span>${Math.round(row.seconds || 0)} sec &middot; ${new Date(row.created_at).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>
+                </div>
+                <p><em>Arnie asked:</em> ${trafficEsc(row.question)}</p>
+                ${row.quote ? `<blockquote>&ldquo;${trafficEsc(row.quote)}&rdquo;</blockquote>` : ""}
+                <p>${row.transcript ? `<em>What he said:</em> ${trafficEsc(row.transcript)}` : `<em>Not written out yet (the Monday report does that).</em>`}</p>
+                <div class="recap-interview-by">
+                    <button type="button" data-act="play">&#9654; Play</button>
+                    ${row.is_test ? "" : (row.status === "shown"
+                        ? `<button type="button" data-act="hidden">Take it off the site</button>`
+                        : `<button type="button" data-act="shown">Put it on the site</button>`)}
+                    ${row.status !== "hidden" && row.status !== "shown" && !row.is_test ? `<button type="button" data-act="hidden">Don't use</button>` : ""}
+                    <button type="button" data-act="delete">Delete</button>
+                </div>
+            </li>
+        `;
+    }).join("")}</ol>`;
+
+    body.onclick = async event => {
+        const button = event.target.closest("button[data-act]");
+        if (!button) return;
+        const item = button.closest("li[data-id]");
+        const act = button.dataset.act;
+
+        if (act === "play") {
+            let player = item.querySelector("audio");
+            if (!player) {
+                const { data: signed, error: signError } = await supabaseClient.storage
+                    .from("interviews").createSignedUrl(item.dataset.path, 3600);
+                if (signError || !signed) { alert("That clip couldn't load."); return; }
+                player = document.createElement("audio");
+                player.controls = true;
+                player.className = "interview-audio";
+                player.src = signed.signedUrl;
+                item.appendChild(player);
+            }
+            player.play().catch(() => {});
+            return;
+        }
+
+        if (act === "delete") {
+            if (!confirm("Delete this interview for good?")) return;
+            const { error: delError } = await supabaseClient.from("game_interviews").delete().eq("id", item.dataset.id);
+            if (delError) { alert("Couldn't delete it: " + delError.message); return; }
+            await supabaseClient.storage.from("interviews").remove([item.dataset.path]);
+            item.remove();
+            return;
+        }
+
+        const { error: upError } = await supabaseClient.from("game_interviews").update({ status: act }).eq("id", item.dataset.id);
+        if (upError) { alert("Couldn't change it: " + upError.message); return; }
+        loadInterviews();
+    };
 }
 
 

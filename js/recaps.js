@@ -167,6 +167,8 @@ function recapHtml(recap, show, host, isFeatured) {
                 <p class="recap-signoff">— ${recapEsc(host)}, ${recapEsc(show)}</p>
             </details>
 
+            <section class="recap-interviews" data-date="${recapEsc(recap.date)}" hidden></section>
+
             ${recap.draft ? "" : `<section class="recap-comments" id="comments-${recapEsc(recap.date)}" data-date="${recapEsc(recap.date)}">
                 <h4>Dressing room chatter</h4>
                 <p class="recap-comments-lead">Chirp a buddy, tip your hat to another team, or tell Arnie what he got wrong. He reads every comment and writes back.</p>
@@ -217,12 +219,85 @@ function recapTipHtml(date) {
                 Saw something that never made the sheet? A robbery of a save, a goal that went in off somebody's backside,
                 a bench that wouldn't stop chirping? Tell him here and he might work it in.
                 Your comment stays up under the report once it's out.</p>
+            <a class="recap-talk" href="interview.html">&#127908; Talk to Arnie: 30-second post-game interview</a>
             <section class="recap-comments is-tip" data-date="${recapEsc(date)}">
                 <ol class="recap-comment-list"><li class="recap-comment-empty">Loading…</li></ol>
                 <div class="recap-comment-form"></div>
             </section>
         </article>
     `;
+}
+
+
+/* -----------------------------------------
+   POST-GAME INTERVIEWS under each report (interview.html records them;
+   supabase-migrations/016_post_game_interviews.sql). Everyone sees the
+   clips Leigh approved ("shown"); on the draft preview an admin also sees
+   the ones Arnie picked for this week, waiting for the OK.
+   ----------------------------------------- */
+
+function recapInterviewHtml(row) {
+    const team = TEAMS.find(t => String(t.id) === String(row.team_id));
+    const words = row.quote || "";
+    return `
+        <li class="recap-interview ${row.status === "picked" ? "is-picked" : ""}" data-path="${recapEsc(row.audio_path)}">
+            ${row.label ? `<span class="recap-interview-label">${recapEsc(row.label)}${row.status === "picked" ? " &middot; waiting for your OK" : ""}</span>` : ""}
+            ${words ? `<blockquote>&ldquo;${recapEsc(words)}&rdquo;</blockquote>` : ""}
+            <div class="recap-interview-by">
+                <strong>${recapEsc(row.author_name)}</strong>
+                ${team ? `<span>${recapEsc(team.name)}</span>` : ""}
+                <button type="button" class="recap-interview-play">&#9654; Listen (${Math.round(row.seconds || 0)} sec)</button>
+            </div>
+        </li>
+    `;
+}
+
+async function loadRecapInterviews(root) {
+    const sections = [...root.querySelectorAll(".recap-interviews")];
+    if (!sections.length) return;
+
+    const { data, error } = await supabaseClient
+        .from("game_interviews")
+        .select("id, game_date, author_name, team_id, label, quote, audio_path, seconds, status, created_at")
+        .in("game_date", sections.map(section => section.dataset.date))
+        .in("status", ["shown", "picked"])
+        .eq("is_test", false)
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        console.error("Could not load the interviews:", error);
+        return;
+    }
+
+    sections.forEach(section => {
+        const isDraft = !!section.closest(".recap.is-draft");
+        const rows = (data || []).filter(row => row.game_date === section.dataset.date
+            && (row.status === "shown" || isDraft));
+        if (!rows.length) return;
+        section.innerHTML = `
+            <h4>Post-game interviews</h4>
+            <p class="recap-interviews-lead">Arnie caught up with the fellas after the game.</p>
+            <ol class="recap-interview-list">${rows.map(recapInterviewHtml).join("")}</ol>
+        `;
+        section.hidden = false;
+        section.addEventListener("click", async event => {
+            const button = event.target.closest(".recap-interview-play");
+            if (!button) return;
+            const item = button.closest(".recap-interview");
+            let player = item.querySelector("audio");
+            if (!player) {
+                const { data: signed, error: signError } = await supabaseClient.storage
+                    .from("interviews").createSignedUrl(item.dataset.path, 3600);
+                if (signError || !signed) { alert("That clip couldn't load right now."); return; }
+                player = document.createElement("audio");
+                player.controls = true;
+                player.className = "interview-audio";
+                player.src = signed.signedUrl;
+                item.appendChild(player);
+            }
+            player.play().catch(() => {});
+        });
+    });
 }
 
 
@@ -472,6 +547,7 @@ async function renderRecaps() {
     // Share buttons and comments under each recap.
     element.querySelectorAll(".recap-share").forEach(setupRecapShare);
     loadRecapComments(element);
+    loadRecapInterviews(element);
 
     // Arnie on camera in place of the plain audio player (js/arnie-player.js).
     element.querySelectorAll(".recap-player").forEach(slot => {
