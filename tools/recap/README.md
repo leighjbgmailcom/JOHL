@@ -112,6 +112,12 @@ between paragraphs. About 750–900 words (four to five minutes, with the standi
   and writes back. Keep it about the hockey, same rules as the chirps.
   Now and then, invite them to tell him next game night what the score
   sheet missed, before he writes the report.
+- **Post-game interviews.** What a player leaves in the comments after
+  the game (the "Tell Arnie" box on the home page) is his post-game
+  interview: when Arnie works one in, he calls it that ("a post-game
+  interview from Brown"), thanks him for it, and invites all the fellas
+  to leave theirs after the game on the home page of the league website,
+  to add their colour to the game.
   Say it the way it's spoken ("on the league website"), no web addresses.
 - End with his standing excuse: if he got a name or a goal wrong, take it
   up with the refs, the timekeeper, and how fast you guys skate out there.
@@ -174,7 +180,15 @@ The file also carries two things that change every week:
   Same rules as the script: the hockey in them is real, the jokes are
   never pinned on a named player.
 - **The fan asleep in the stands**, wearing the colours of the team
-  that lost by the most that night, with a different look each week.
+  that lost by the most that night, with a different look each week. He
+  is never asleep the same way, or in the same seat, two weeks running:
+  slumped in his seat, stretched out lying across the seats, hanging
+  upside down by his knees off a seat back, or standing up asleep
+  against the wall. The tool picks the pose and the spot (`sleeper.pose`
+  and `sleeper.x` in the timing file), always different from the week
+  before; to choose them yourself, change those two in
+  `recaps/arnie/YYYY-MM-DD.json` after running it (`pose` is `sit`,
+  `lie`, `upside` or `lean`; `x` is one of 120, 180, 240, 300, 480, 530).
 - **Fans with signs (optional).** When a league admin says somebody was
   in the stands cheering with a sign, add them to the recap's entry in
   `recaps/recaps.json` and they stand at the glass holding it up (up to
@@ -184,8 +198,10 @@ The file also carries two things that change every week:
 - **Arnie's winter hat (optional).** `"winter_hat": true` puts him in
   his knit hat with earflaps, a pom-pom and the JOHL patch
   (`scene/scene-winterhat.webp`, made by `tools/recap/make_winter_hat.py`),
-  and the home page shows `scene/face-winterhat.jpg`. First worn Dec 6,
-  2026, after he threw his cap on Nov 29.
+  and the home page shows `scene/face-winterhat.jpg`. Worn Dec 6, 2026,
+  after he threw his cap on Nov 29; from Dec 13 the cap is back (it
+  turned up under a seat in row five), so leave this out unless a league
+  admin asks for the winter hat again.
 - **Arnie throws his hat (optional).** Give `"hat_off"`, the second in
   the recording when he throws it, and his cap flies up out of the
   picture and he reads the rest bareheaded (`scene/scene-nohat.webp`,

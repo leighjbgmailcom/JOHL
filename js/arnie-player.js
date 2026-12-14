@@ -179,7 +179,11 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache, fans, hat) {
       const hair = ['#3b2a1a', '#8a5a2b', '#9a9a9a', '#d8c27a', '#1b1b1b'];
       return {
         col: SLEEP_TEAMS[S.team] || SLEEP_TEAMS.TML,
-        cx: 112 + Math.floor(r() * 28), lean: r() < 0.5 ? -1 : 1,
+        cx: (typeof S.x === 'number') ? S.x : 112 + Math.floor(r() * 28), lean: r() < 0.5 ? -1 : 1,
+        // how he's sleeping: 'sit' slumped in his seat, 'lie' stretched out
+        // across the seats, 'upside' hanging upside down by his knees off
+        // the seat back, 'lean' standing up asleep against the wall
+        pose: ['sit', 'lie', 'upside', 'lean'].includes(S.pose) ? S.pose : 'sit',
         hat: ['toque', 'cap', 'none'][Math.floor(r() * 3)],
         hair: hair[Math.floor(r() * hair.length)],
         prop: ['finger', 'popcorn', 'coffee', 'none'][Math.floor(r() * 4)],
@@ -188,10 +192,16 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache, fans, hat) {
       };
     })();
     function drawSleeper(c, now) {
-      const s = now / 1000, br = Math.sin(s * 1.3), {col, cx, lean} = SL;
+      const s = now / 1000, br = Math.sin(s * 1.3), {col, cx, lean, pose} = SL;
       c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = '#1b1b1b'; c.lineWidth = 2.5;
+      const baseT = c.getTransform();
+      // turn the whole fella for this week's pose
+      if (pose === 'lie') { c.translate(cx, 478); c.rotate(-lean * Math.PI / 2); c.translate(-cx, -478); }
+      else if (pose === 'upside') { c.translate(cx, 462); c.rotate(Math.PI); c.translate(-cx, -462); }
+      else if (pose === 'lean') { c.translate(cx, 506); c.rotate(lean * 0.1); c.translate(-cx, -506); }
       // prop on the bench beside him
-      if (SL.prop === 'coffee') {
+      if (pose === 'upside' || pose === 'lean') { /* nowhere to put it down */ }
+      else if (SL.prop === 'coffee') {
         c.fillStyle = '#f2efe6'; c.beginPath(); c.moveTo(cx - 34, 452); c.lineTo(cx - 22, 452); c.lineTo(cx - 24, 470); c.lineTo(cx - 32, 470); c.closePath(); c.fill(); c.stroke();
         c.fillStyle = '#c8102e'; c.fillRect(cx - 33, 458, 10, 5);
       } else if (SL.prop === 'popcorn') {
@@ -202,13 +212,22 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache, fans, hat) {
       // sitting slumped: knees, legs and boots
       c.lineWidth = 3;
       c.fillStyle = SL.pants;
-      c.beginPath(); c.roundRect(cx - 18, 474, 11, 19, 3); c.fill(); c.stroke();
-      c.beginPath(); c.roundRect(cx + 7, 474, 11, 19, 3); c.fill(); c.stroke();
-      c.beginPath(); c.ellipse(cx - 11, 473, 11, 7, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.beginPath(); c.ellipse(cx + 11, 473, 11, 7, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = '#2a2a2a';
-      c.beginPath(); c.ellipse(cx - 15, 495, 9, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.beginPath(); c.ellipse(cx + 15, 495, 9, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (pose === 'lean') {
+        // standing: straight legs down to his boots
+        c.beginPath(); c.roundRect(cx - 17, 464, 13, 40, 4); c.fill(); c.stroke();
+        c.beginPath(); c.roundRect(cx + 4, 464, 13, 40, 4); c.fill(); c.stroke();
+        c.fillStyle = '#2a2a2a';
+        c.beginPath(); c.ellipse(cx - 13, 506, 10, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(cx + 13, 506, 10, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      } else {
+        c.beginPath(); c.roundRect(cx - 18, 474, 11, 19, 3); c.fill(); c.stroke();
+        c.beginPath(); c.roundRect(cx + 7, 474, 11, 19, 3); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(cx - 11, 473, 11, 7, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(cx + 11, 473, 11, 7, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#2a2a2a';
+        c.beginPath(); c.ellipse(cx - 15, 495, 9, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(cx + 15, 495, 9, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
       // slumped body in a team sweater, breathing slowly
       const top = 442 - br * 0.8;
       c.fillStyle = col[0];
@@ -252,13 +271,16 @@ function arnieEngine(canvas, data, assets, dateLabel, moustache, fans, hat) {
         c.beginPath(); c.roundRect(-4, -40, 7, 16, 3); c.fill(); c.stroke();
         c.restore();
       }
+      // where his head ended up after the pose turn, for the Zzz
+      const hp = baseT.inverse().transformPoint(c.getTransform().transformPoint(new DOMPoint(hx0, hy0)));
+      const hX = hp.x, hY = hp.y;
       c.restore();
-      // floating Zzz
+      // floating Zzz (always floating up, whichever way he's sleeping)
       for (let k = 0; k < 3; k++) {
         const p = (s * 0.42 + k / 3) % 1;
         c.globalAlpha = Math.sin(p * Math.PI);
         c.font = `700 ${13 + p * 15}px Oswald, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        const zx = hx0 + 14 + p * 30 + Math.sin(p * 6) * 3, zy = hy0 - 14 - p * 46;
+        const zx = hX + 14 + p * 30 + Math.sin(p * 6) * 3, zy = hY - 14 - p * 46;
         c.lineWidth = 3.5; c.strokeStyle = '#1c2a44'; c.strokeText('Z', zx, zy); c.fillStyle = '#fff'; c.fillText('Z', zx, zy);
       }
       c.globalAlpha = 1;

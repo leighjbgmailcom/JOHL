@@ -134,7 +134,30 @@ def pick_sleeper(date, games, teams):
         if margin >= worst:
             worst, team = margin, teams.get(loser)
     seed = sum(ord(c) * (i + 7) for i, c in enumerate(date)) % 9973
-    return {"team": team or "TML", "seed": seed}
+    pose, x = sleeper_spot(date, seed)
+    return {"team": team or "TML", "seed": seed, "pose": pose, "x": x}
+
+
+SLEEPER_POSES = ["sit", "lie", "upside", "lean"]   # slumped, lying across the seats, hanging upside down, standing against the wall
+SLEEPER_SPOTS = [120, 180, 240, 300, 480, 530]     # x in the scene: left section of the stands, then right of the stairs
+
+
+def sleeper_spot(date, seed):
+    """A different pose and a different seat from the week before: he's
+    never asleep the same way, in the same spot, two weeks running."""
+    import glob
+    here = os.path.dirname(os.path.abspath(__file__))
+    prev = sorted(f for f in glob.glob(os.path.join(here, "..", "..", "recaps", "arnie", "????-??-??.json"))
+                  if os.path.basename(f)[:10] < date)
+    last = {}
+    if prev:
+        try:
+            last = json.load(open(prev[-1])).get("sleeper") or {}
+        except Exception:
+            last = {}
+    poses = [p for p in SLEEPER_POSES if p != last.get("pose", "sit")]
+    spots = [x for x in SLEEPER_SPOTS if abs(x - (last.get("x") if isinstance(last.get("x"), int) else 126)) >= 60]
+    return poses[seed % len(poses)], spots[(seed // 7) % len(spots)]
 
 
 JOKES = {
