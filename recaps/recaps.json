@@ -6,7 +6,7 @@
       "date": "2026-12-20",
       "draft": true,
       "title": "The Habs score ten, Pundy is the only man to score in the shootout, and the Nordiques go twelve and oh",
-      "audio": "recaps/audio/2026-12-20.mp3",
+      "audio": "recaps/audio/2026-12-20.mp3?v=2",
       "text": [
         "Arnie Jordan here, coming to you from row three at Jordan Arena, with the Rinkside Report. Sunday, December twentieth, the last game night before Christmas. I promised two pencils, and I brought two. One for the goals, one for the penalty box. Like a certain fella in a red suit, I'm making a list. Naughty or nice, fellas. The penalty box decides.",
         "The early game, the RegattaSport Nordiques at the ColdBreak Leafs, twelve and oh on the line. The Leafs came out flying. Collini, all by himself, fifty-two seconds in. Then Larry Penney, from Adams and Reimer. Whetlam got one back, from Moorzey and Warden. Suggitt made it three to one, from Darren Horton and Reimer. Then Dykstra, from Rob DeBolster and Moorzey. Then Gates went off for interference, and Moorzey tied it on the power play, from Regular and Mable. Three all. Gates, first name on the naughty list.",
@@ -21,6 +21,7 @@
         "Senators, you led three to one too. Is that a league tradition now? Shannon went the whole way and saw ten go by. Not one penalty in that game, so nobody made my list. Very festive. The Habs passed that puck around like a plate of shortbread at the office party.",
         "And now, a post-game interview! Moorzey left it in the comments, about his own teammate, the Commish. Moorzey says, in a rare display of offensive creativity, the Commish turned a breakaway into a faceoff, no whistle needed. Hashtag face plant. Thanks, Moorzey. All you guys, after the game, leave me your post-game interview on the home page of the league website, and I'll work the good stuff in.",
         "The big board, twelve games in. A tie at the top of the scoring race. KP and Moorzey, thirty-four points each, and McPherson one back at thirty-three. In net, Trigg is on top at two ninety-three, Dawson second at three oh five, and JMAC third at three forty-seven. In the standings, the Nordiques are twelve and oh, twenty-four points. The Oilers have seventeen, the Habs fourteen, the Canucks and Senators eight each, and the Leafs seven.",
+        "Now, some big news from row three. Last night one of you fellas asked me a question I couldn't answer from my seat, and it got me thinking. Why should my loyal fan base have to wait until Monday to hear from me? So, starting today, Arnie takes your questions. On the league website, look for my face in the bottom corner. Yes, that face. Tap it, sign in so I know which one of you is asking, and ask me anything. How many goals do I have? When do we play next? Who's leading the league? Is a slap shot really a penalty? I've got the whole score sheet in my notebook, and I'm answering day and night. Well, up to twenty-five questions a day each. After that, my pencil needs a nap. And Leafs, if you want to know what happens after three to one, ask me. I'll answer that one for free.",
         "One more for the comments. Habs, Greg Penney and KP had five points apiece. Who's buying the eggnog? Make your case under this report on the league website. I read every one, and I write back.",
         "So that's your week. Thirty-eight goals, one shootout, two three-to-one leads gone missing, and the Nordiques still perfect. The final naughty list: Adam Short, NoPants, Koke, Gates, Larry Penney and Whetlam. Everybody else, nice. Merry Christmas, fellas. If I got your name wrong, or gave your goal to the fella beside you, take it up with the refs, the timekeeper, and how fast you guys skate out there. This has been Arnie Jordan with the Rinkside Report."
       ],
@@ -72,6 +73,13 @@
           "#faceplant"
         ],
         null,
+        [
+          "NEW!! ASK ARNIE",
+          "tap my face",
+          "sign in first",
+          "ask me anything",
+          "!25/day: pencil nap"
+        ],
         null,
         [
           "38 goals",
@@ -79,7 +87,8 @@
           "everybody else: nice",
           "MERRY XMAS"
         ]
-      ]
+      ],
+      "email_note": "New: Ask Arnie! Tap Arnie's face in the corner of jordanohl.ca, sign in, and ask him anything about the league: your stats, your next game, the standings, the rules."
     },
     {
       "date": "2026-12-13",
