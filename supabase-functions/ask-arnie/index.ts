@@ -452,22 +452,36 @@ ${rules || "(not available right now)"}`,
 
   let answer = "";
   let source = "claude";
-  try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 500, system, messages }),
-    });
-    if (!r.ok) {
-      console.error("Claude failed", r.status, await r.text());
-      source = "error";
-    } else {
-      const data = await r.json();
-      answer = (data.content || []).map((p: { text?: string }) => p.text || "").join("").trim();
+  let failure = "";
+  // Busy or rate-limited (429 / 529): wait as long as Claude asks, up to a
+  // few seconds, and try again, twice at most.
+  for (let attempt = 0; attempt < 3 && !answer; attempt++) {
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: MODEL, max_tokens: 3000, system, messages }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        answer = (data.content || [])
+          .filter((p: { type?: string }) => p.type === "text")
+          .map((p: { text?: string }) => p.text || "").join("").trim();
+        if (!answer) {
+          failure = `no text: stop_reason ${data.stop_reason}, blocks ${(data.content || []).map((p: { type?: string }) => p.type).join(",")}`;
+          console.error("Claude gave no text", failure);
+        }
+        break;
+      }
+      failure = `${r.status} ${(await r.text()).slice(0, 400)}`;
+      console.error("Claude failed", failure);
+      if (r.status !== 429 && r.status !== 529 && r.status < 500) break;
+      const wait = Math.min(Number(r.headers.get("retry-after")) || 3, 8);
+      await new Promise((done) => setTimeout(done, wait * 1000));
+    } catch (e) {
+      failure = String(e);
+      console.error("Claude error", e);
     }
-  } catch (e) {
-    console.error("Claude error", e);
-    source = "error";
   }
   if (!answer) {
     source = "error";
@@ -483,5 +497,5 @@ ${rules || "(not available right now)"}`,
     source: testPlayerId ? `test-${source}` : source,
   });
 
-  return json({ answer });
+  return json(testPlayerId && failure && source === "error" ? { answer, failure } : { answer });
 });
