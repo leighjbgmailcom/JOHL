@@ -142,7 +142,7 @@ document.addEventListener("DOMContentLoaded", () => johlTrack("view"));
 
 (function () {
     const script = document.createElement("script");
-    script.src = "js/ask-arnie.js?v=1";
+    script.src = "js/ask-arnie.js?v=2";
     script.defer = true;
     document.head.appendChild(script);
 })();

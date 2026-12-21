@@ -26,7 +26,7 @@
 
     // While Leigh tries it out, only admins see the bubble. Set to false
     // to show it to everyone.
-    const ADMINS_ONLY = true;
+    const ADMINS_ONLY = false;
 
     const FACE = "recaps/arnie/scene/face.jpg";
     const STORE = "johl_ask_arnie_chat";
