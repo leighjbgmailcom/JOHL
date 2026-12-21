@@ -132,3 +132,17 @@ async function johlTrack(kind, detail) {
 }
 
 document.addEventListener("DOMContentLoaded", () => johlTrack("view"));
+
+
+/* =========================================
+   ASK ARNIE
+   The Arnie chat bubble (js/ask-arnie.js) on every page that loads this
+   header. Bump the ?v= when ask-arnie.js changes.
+   ========================================= */
+
+(function () {
+    const script = document.createElement("script");
+    script.src = "js/ask-arnie.js?v=1";
+    script.defer = true;
+    document.head.appendChild(script);
+})();
