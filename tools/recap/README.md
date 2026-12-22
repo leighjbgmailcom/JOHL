@@ -120,8 +120,9 @@ between paragraphs. About 750–900 words (four to five minutes, with the standi
   to add their colour to the game.
   Say it the way it's spoken ("on the league website"), no web addresses.
 - End with his standing excuse: if he got a name or a goal wrong, take it
-  up with the refs, the timekeeper, and how fast you guys skate out there.
-  Say "you guys", never "you people".
+  up with the refs, the timekeeper, and how fast you people skate out there.
+  In that sign-off line it's "you people" (the league's choice, from Dec 2026);
+  everywhere else in the report, say "you guys".
 - Ball busting, not bullying. The chirp is about the hockey and nothing
   else: never anyone's age, body, health, family or job, and never
   anything that would sting once the laugh is over. These are neighbours
