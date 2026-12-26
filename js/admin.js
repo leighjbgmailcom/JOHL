@@ -1553,7 +1553,7 @@ async function loadTraffic() {
     const byDay = data.by_day || [];
     const most = Math.max(1, ...byDay.map(d => d.visitors));
     const bars = byDay.map(d =>
-        `<div class="traffic-bar" style="height:${Math.round((d.visitors / most) * 100)}%" title="${trafficShortDate(d.day)}: ${d.visitors} visitors, ${d.views} pages"></div>`
+        `<div class="traffic-bar" style="height:${Math.round((d.visitors / most) * 100)}%" title="${trafficShortDate(d.day)}: ${d.visitors} visitors, ${d.views} pages">${d.visitors ? `<span>${d.visitors}</span>` : ""}</div>`
     ).join("");
 
     const table = (head, rows) => rows.length
@@ -1578,8 +1578,10 @@ async function loadTraffic() {
         </div>
 
         <h4 class="traffic-section">Visitors each day</h4>
-        <div class="traffic-chart">${bars}</div>
-        <div class="traffic-axis"><span>${byDay.length ? trafficShortDate(byDay[0].day) : ""}</span><span>Today</span></div>
+        <div class="traffic-scroll"><div style="min-width:${byDay.length * 22}px;">
+            <div class="traffic-chart">${bars}</div>
+            <div class="traffic-axis"><span>${byDay.length ? trafficShortDate(byDay[0].day) : ""}</span><span>Today</span></div>
+        </div></div>
 
         <h4 class="traffic-section">Pages</h4>
         ${table(["Page", "Visitors", "Times opened"], pageRows)}
@@ -1594,6 +1596,10 @@ async function loadTraffic() {
         ${table(["Site", "Visits"], refRows)}
         <p class="traffic-note">Visits from the recap email usually show up as "mail.google.com" or similar, or not at all when someone taps the link in a mail app.</p>
     `;
+
+    // On a phone the chart is wider than the screen: start at today.
+    const scroller = body.querySelector(".traffic-scroll");
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
 }
 
 

@@ -123,8 +123,10 @@
         .traffic-tile { background: #f4f7fa; border-radius: 8px; padding: 12px 14px; }
         .traffic-tile strong { display: block; font-size: 26px; color: #0b2239; }
         .traffic-tile span { font-size: 13px; color: #5b6b7c; }
-        .traffic-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid #d5dde5; margin: 6px 0 4px; }
-        .traffic-bar { flex: 1; background: #c8102e; border-radius: 2px 2px 0 0; min-height: 1px; }
+        .traffic-chart { display: flex; align-items: flex-end; gap: 2px; height: 138px; padding-top: 18px; box-sizing: border-box; border-bottom: 1px solid #d5dde5; margin: 6px 0 4px; }
+        .traffic-scroll { overflow-x: auto; }
+        .traffic-bar { position: relative; flex: 1; background: #c8102e; border-radius: 2px 2px 0 0; min-height: 1px; }
+        .traffic-bar span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px; font-size: 11px; line-height: 1; font-weight: 700; color: #0b2239; white-space: nowrap; }
         .traffic-axis { display: flex; justify-content: space-between; font-size: 12px; color: #687681; margin-bottom: 20px; }
         .traffic-section { margin: 18px 0 6px; font-size: 15px; color: #0b2239; }
 
@@ -808,7 +810,7 @@
 <script src="js/db.js?v=48"></script>
 <script src="js/app.js?v=55"></script>
 <script src="js/auth.js?v=48"></script>
-<script src="js/admin.js?v=49"></script>
+<script src="js/admin.js?v=50"></script>
 
 </body>
 </html>
