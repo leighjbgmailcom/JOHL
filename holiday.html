@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json?v=48">
+    <meta name="theme-color" content="#071a2b">
+    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png?v=48">
+    <link rel="icon" href="images/icons/icon-192.png?v=48">
+    <meta name="description" content="Arnie Jordan's Christmas message to the Jordan Oldtimers Hockey League.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Jordan Oldtimers Hockey League">
+    <meta property="og:title" content="Merry Christmas from Arnie Jordan">
+    <meta property="og:description" content="A Santa hat, a mug of eggnog, and a little something for every team. Press play.">
+    <meta property="og:image" content="https://jordanohl.ca/holiday/share.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="628">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>Merry Christmas from Arnie | Jordan Oldtimers Hockey League</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Oswald:wght@600;700&family=Caveat:wght@700&display=swap">
+    <link rel="stylesheet" href="css/style.css?v=57">
+</head>
+
+<body>
+
+<div id="site-header-placeholder"></div>
+
+
+<main class="container page-content">
+
+    <!-- Up until the end of January 8, 2027 (two weeks); see the script below. -->
+    <div id="holiday-message">
+        <div class="page-title">
+            <p class="eyebrow">HAPPY HOLIDAYS</p>
+            <h2>Merry Christmas from Arnie</h2>
+            <p>A Santa hat, a mug of eggnog, and a little something for every team.</p>
+        </div>
+
+        <video controls playsinline preload="metadata" poster="holiday/poster.jpg"
+               width="976" height="1240"
+               style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto 24px;border-radius:12px;background:#1c2a44;">
+            <source src="holiday/arnie-christmas-2026.mp4" type="video/mp4">
+            Your browser can't play this here. <a href="holiday/arnie-christmas-2026.mp4">Download the video</a>.
+        </video>
+
+        <p class="recap-disclaimer">
+            Arnie Jordan is a made-up character, written and voiced by computer. The standings he's
+            chirping you about are real.
+        </p>
+    </div>
+
+    <div id="holiday-over" hidden>
+        <div class="page-title">
+            <p class="eyebrow">HAPPY HOLIDAYS</p>
+            <h2>The eggnog's all gone</h2>
+            <p>Arnie's Christmas message has come down for the year. He's back in row three with
+               <a href="recaps.html">the Rinkside Report</a>.</p>
+        </div>
+    </div>
+
+    <script>
+        // The message comes down by itself after January 8, 2027 (league time).
+        if (Date.now() >= Date.parse("2027-01-09T00:00:00-05:00")) {
+            document.getElementById("holiday-message").remove();
+            document.getElementById("holiday-over").hidden = false;
+        }
+    </script>
+
+</main>
+
+
+<footer>
+
+    <div class="container footer-inner">
+
+        <div>
+            <strong>Jordan Oldtimers Hockey League</strong>
+            <p>Six teams. One great league.</p>
+        </div>
+
+        <p>© 2026 JOHL</p>
+
+    </div>
+
+</footer>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js?v=48"></script>
+<script src="js/header.js?v=51"></script>
+<script src="js/install.js?v=48"></script>
+<script src="js/db.js?v=48"></script>
+<script src="js/app.js?v=55"></script>
+<script src="js/auth.js?v=48"></script>
+
+</body>
+</html>
