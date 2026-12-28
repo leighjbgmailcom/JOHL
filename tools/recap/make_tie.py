@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Draws Arnie's loud JOHL tie (bright stripes with "JOHL" all over it),
-and gives his vest the same pattern, onto the scene, for recaps whose recaps.json entry has "tie": true
+gives his vest the same pattern, and swaps the two coffees on the bench
+for his new thermos and a puck, onto the scene, for recaps whose recaps.json entry has "tie": true
 (first worn Dec 27, 2026, for the Don Cherry Hall of Fame plug).
 
     python3 tools/recap/make_tie.py
@@ -121,6 +122,95 @@ def paint_vest(img, mask, scale):
     return Image.fromarray(out.astype("uint8"), "RGBA")
 
 
+def bench_props(img):
+    """Swaps the two coffees on the bench for Arnie's new steel thermos
+    (over the Timmies cup) and a puck (where the small cup was)."""
+    rgba = img.convert("RGBA")
+    a = np.asarray(rgba).copy()
+    # 1. take the small cup out, keeping Arnie's leg, and fill the wall back in
+    m = Image.new("L", rgba.size, 0)
+    md = ImageDraw.Draw(m)
+    md.ellipse([327, 855, 406, 884], fill=255)
+    md.polygon([(330, 872), (404, 872), (394, 966), (340, 966)], fill=255)
+    mask = np.asarray(m) > 0
+    rgb = a[..., :3].astype(int)
+    leg = (rgb[..., 2] > rgb[..., 0] + 15) & (rgb[..., 2] > 70)
+    mask = ndimage.binary_dilation(mask, iterations=3) & ~leg
+    # repaint what was behind it: the red rail, the grey wall, the phone
+    # cable and the edge of the bench (all straight lines here)
+    def line_y(x, p, q):
+        return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])
+    RAIL, WALL, WOOD = (150, 44, 42), (164, 155, 139), (150, 104, 58)
+    CABLE_IN = (96, 92, 91)
+    ys, xs = np.nonzero(mask)
+    for y, x in zip(ys, xs):
+        rail = line_y(x, (322, 859), (412, 842))
+        cab = line_y(x, (326, 905), (408, 919))
+        bench = line_y(x, (324, 936), (408, 930))
+        if y < rail - 1.5:
+            c = RAIL
+        elif y <= rail + 1.5:
+            c = INK[:3]
+        elif abs(y - cab) <= 1.5:
+            c = CABLE_IN
+        elif abs(y - cab) <= 3.5:
+            c = INK[:3]
+        elif y < bench - 3:
+            c = WALL
+        elif y <= bench + 3:
+            c = INK[:3]
+        elif abs(y - 968) <= 1.2:
+            c = INK[:3]
+        else:
+            c = WOOD
+        a[y, x, :3] = c
+    out = Image.fromarray(a, "RGBA")
+
+    L = Image.new("RGBA", (out.width * S, out.height * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(L)
+
+    def Q(pts):
+        return [(x * S, y * S) for x, y in pts]
+
+    # 2. the puck, lying on the bench
+    cx, cy, rx, ry, th = 366, 952, 25, 8, 9
+    d.rectangle(Q([(cx - rx, cy), (cx + rx, cy + th)]), fill=(22, 22, 24, 255))
+    d.ellipse(Q([(cx - rx, cy + th - ry), (cx + rx, cy + th + ry)]), fill=(22, 22, 24, 255), outline=INK, width=int(2.5 * S))
+    d.rectangle(Q([(cx - rx + 1.2, cy), (cx + rx - 1.2, cy + th)]), fill=(22, 22, 24, 255))
+    d.line(Q([(cx - rx, cy), (cx - rx, cy + th)]), fill=INK, width=int(2.5 * S))
+    d.line(Q([(cx + rx, cy), (cx + rx, cy + th)]), fill=INK, width=int(2.5 * S))
+    d.ellipse(Q([(cx - rx, cy - ry), (cx + rx, cy + ry)]), fill=(48, 48, 52, 255), outline=INK, width=int(2.5 * S))
+    d.arc(Q([(cx - rx + 6, cy - ry + 2), (cx + rx - 6, cy + ry - 2)]), 200, 290, fill=(110, 110, 118, 255), width=int(1.6 * S))
+
+    # 3. the thermos, over the Timmies cup
+    x0, x1, top, cap, bot = 104, 214, 812, 850, 1018
+    steel = Image.new("RGBA", (int((x1 - x0) * S), int((bot - cap) * S)))
+    sd = ImageDraw.Draw(steel)
+    for i in range(steel.width):
+        t = i / steel.width
+        v = 120 + 120 * max(0.0, 1 - abs(t - 0.3) / 0.22) + 40 * (1 - abs(t - 0.5) * 2)
+        v = min(245, v) * (0.75 if t > 0.86 else 1)
+        sd.line([(i, 0), (i, steel.height)], fill=(int(v * 0.96), int(v), int(v * 1.03), 255))
+    body = Image.new("L", steel.size, 0)
+    ImageDraw.Draw(body).rounded_rectangle([0, 0, steel.width - 1, steel.height - 1], radius=int(14 * S), fill=255)
+    L.paste(steel, (int(x0 * S), int(cap * S)), body)
+    d.rounded_rectangle(Q([(x0, cap), (x1, bot)]), radius=int(14 * S), outline=INK, width=int(3 * S))
+    # gold JOHL band to match the tie
+    d.rectangle(Q([(x0 + 1.5, 905), (x1 - 1.5, 937)]), fill=GOLD, outline=INK, width=int(2.5 * S))
+    for k in range(0, 92, 18):
+        d.polygon(Q([(x0 + k, 937), (x0 + k + 10, 905), (x0 + k + 16, 905), (x0 + k + 6, 937)]), fill=PINK)
+    d.rectangle(Q([(x0 + 1.5, 905), (x1 - 1.5, 937)]), outline=INK, width=int(2.5 * S))
+    big = ImageFont.truetype(FONT, int(22 * S))
+    d.text(((x0 + x1) / 2 * S, 921 * S), "JOHL", font=big, fill=WHITE, anchor="mm", stroke_width=int(2 * S), stroke_fill=INK)
+    # the cap (also the cup), with grip ridges
+    d.rounded_rectangle(Q([(x0 + 6, top), (x1 - 6, cap + 4)]), radius=int(8 * S), fill=(58, 60, 66, 255), outline=INK, width=int(3 * S))
+    for gx in range(x0 + 16, x1 - 10, 11):
+        d.line(Q([(gx, top + 7), (gx, cap - 3)]), fill=(90, 93, 100, 255), width=int(2 * S))
+    d.line(Q([(x0 + 2, cap + 6), (x1 - 2, cap + 6)]), fill=INK, width=int(3 * S))
+    out.alpha_composite(L.resize(out.size, Image.LANCZOS))
+    return out
+
+
 # seed points (y, x) on the vest, in scene pixels
 VEST_SEEDS = [(700, 600), (720, 720), (800, 740), (760, 610), (650, 760), (640, 840)]
 
@@ -129,12 +219,14 @@ def main():
     base = Image.open(os.path.join(SCENE, "scene.webp")).convert("RGBA")
     vmask = vest_mask(base, VEST_SEEDS)
     base = paint_vest(base, vmask, 1.0)
+    base = bench_props(base)
     base.alpha_composite(tie_layer(base.size, 667, 690, 1.12))
     base.convert("RGB").save(os.path.join(SCENE, "scene-tie.webp"), quality=90, method=6)
     # Arnie's body is in the foreground layer too, drawn over the scene
     front = Image.open(os.path.join(SCENE, "front.webp")).convert("RGBA")
     fa = np.asarray(front)[..., 3]
     front = paint_vest(front, vmask & (fa > 0), 1.0)
+    front = bench_props(front)
     layer = tie_layer(front.size, 667, 690, 1.12)
     alpha = Image.composite(layer.getchannel("A"), Image.new("L", front.size, 0), front.getchannel("A"))
     layer.putalpha(alpha)  # only where the foreground already has something

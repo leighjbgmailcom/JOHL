@@ -216,8 +216,9 @@ The file also carries two things that change every week:
   admin asks for the winter hat again.
 - **Arnie's JOHL tie and vest (optional).** `"tie": true` puts him in his loud
   tie and a vest to match (gold with pink and teal stripes and JOHL
-  all over them, `scene/scene-tie.webp` and `front-tie.webp`, made by
-  `tools/recap/make_tie.py`); use
+  all over them, and his new JOHL thermos and a puck on the bench in
+  place of the two coffees; `scene/scene-tie.webp` and `front-tie.webp`,
+  made by `tools/recap/make_tie.py`); use
   `"email_image": "recaps/arnie/scene/share-tie.jpg"` for the email
   picture to match. Worn Dec 27, 2026 for the Don Cherry Hall of Fame
   plug, when it caught his spilled coffee. Leave it out unless a league
