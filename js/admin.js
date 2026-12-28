@@ -892,7 +892,9 @@ function adminPlayerLabel(p) {
 }
 
 function goalieOptionsHtml(teamId, selectedId) {
-    const goalies = [...goaliesForTeam(teamId)].sort((a, b) => a.last.localeCompare(b.last));
+    // The team's goalies, plus a spare who's already down for this game.
+    const spare = PLAYERS.filter(p => selectedId && String(p.id) === String(selectedId) && !goaliesForTeam(teamId).includes(p));
+    const goalies = [...goaliesForTeam(teamId), ...spare].sort((a, b) => a.last.localeCompare(b.last));
 
     return `<option value="">— No goalie assigned —</option>` +
         goalies.map(p => {

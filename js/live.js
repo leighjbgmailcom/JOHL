@@ -272,7 +272,8 @@ function orderedLiveGoalieStints(side) {
 }
 
 function goalieStintOptionsHtml(teamId, selectedId) {
-    const goalies = goaliesForLiveTeam(teamId);
+    const own = goaliesForLiveTeam(teamId);
+    const goalies = [...own, ...PLAYERS.filter(p => selectedId && String(p.id) === String(selectedId) && !own.includes(p))];
     return `<option value="">— Select goalie —</option>` +
         goalies.map(p => `<option value="${p.id}" ${String(p.id) === String(selectedId) ? "selected" : ""}>${playerLabel(p)}</option>`).join("");
 }

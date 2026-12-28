@@ -625,6 +625,49 @@ span.gs-goalie-no {
     padding: 6px 2px 0;
 }
 
+/* A spare's name, over his line in the goalie box. */
+.gs-spare-name {
+    padding: 4px 6px 3px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.25;
+    color: var(--gs-ink);
+    border: 1px solid var(--gs-rule);
+    border-top: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The label over its field, so a whole name fits on a phone. */
+.gs-spare .gs-change-field {
+    display: block;
+}
+
+.gs-spare .gs-change-label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.gs-spare .gs-change-select {
+    width: 100%;
+}
+
+.gs-spare .gs-spare-new[hidden] {
+    display: none;
+}
+
+.gs-change .gs-spare-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 16px;
+    border: 1px solid #b4bec7;
+    border-radius: 4px;
+}
+
 /* The "+ Goalie change" form: who came OFF, who went IN, when. */
 .gs-change {
     display: grid;

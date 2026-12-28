@@ -367,7 +367,17 @@ function sheetPadRows(kind, side) {
    ========================================= */
 
 function sheetNewGoalieLine(goalieId, extra) {
-    return { key: ++sheetKeySeq, goalieId, extra: !!extra, played: false, mark: 0, period: null, timeOut: null, timeMin: null, timeSec: null };
+    return { key: ++sheetKeySeq, goalieId, extra: !!extra, spare: false, played: false, mark: 0, period: null, timeOut: null, timeMin: null, timeSec: null };
+}
+
+// A spare: a goalie who isn't on this team's roster, playing this game
+// for it. He gets a line in the box like a roster goalie's.
+function sheetNewSpareLine(goalieId) {
+    return Object.assign(sheetNewGoalieLine(goalieId, false), { spare: true });
+}
+
+function sheetSpareIsBlank(line) {
+    return line.spare && !line.played && line.timeMin == null && line.timeSec == null;
 }
 
 // The stints, in the order they were played, that one team's goalie
@@ -389,9 +399,10 @@ function sheetGoalieStints(lines, otSeconds) {
         stillIn.forEach(line => stints.push({ goalie_id: line.goalieId, period: null, time_out: null, line }));
     } else if (timed.length) {
         // Somebody went in when the last goalie came out. With two goalies
-        // it can only be the other one.
         const lastOut = String(timed[timed.length - 1].goalieId);
-        const others = [...new Set(lines.filter(line => line.goalieId).map(line => String(line.goalieId)))].filter(id => id !== lastOut);
+        // it can only be the other one. (A spare who hasn't been marked as
+        // playing doesn't count.)
+        const others = [...new Set(lines.filter(line => line.goalieId && !sheetSpareIsBlank(line)).map(line => String(line.goalieId)))].filter(id => id !== lastOut);
         if (others.length === 1) {
             const line = lines.find(l => String(l.goalieId) === others[0]);
             stints.push({ goalie_id: line.goalieId, period: null, time_out: null, line });
@@ -424,6 +435,11 @@ function sheetBuildGoalieBox(side, dbRows, otSeconds) {
 
     // The printed lines: one for each goalie on the roster.
     const lines = sheetRoster(side).filter(p => isGoaliePosition(p.position)).map(p => sheetNewGoalieLine(p.id, false));
+
+    // ...and one for each spare who played this game.
+    ordered.forEach(stint => {
+        if (!lines.some(l => String(l.goalieId) === String(stint.goalie_id))) lines.push(sheetNewSpareLine(stint.goalie_id));
+    });
 
     // A goalie's own printed line if it's still blank, otherwise an added one.
     const lineFor = goalieId => {
@@ -844,10 +860,16 @@ function sheetGoalieLineHtml(side, box, line) {
                <span class="gs-pick-shown" aria-hidden="true"></span>
                <select class="gs-ink gs-pick-select" data-gfield="goalieId" aria-label="Goalie who came out">${sheetGoalieOptionsHtml(side, box, line.goalieId)}</select>
            </span>`
-        : `<button type="button" class="gs-goalie-no" data-action="goalie-played" title="${sheetEsc(name)} — tap if he played">${sheetEsc(sheetNumberOf(line.goalieId) || "?")}</button>`;
+        : `<button type="button" class="gs-goalie-no" data-action="goalie-played" title="${sheetEsc(name)} — tap if he played">${sheetEsc(line.spare && player && player.number == null ? "SP" : sheetNumberOf(line.goalieId) || "?")}</button>`;
 
-    return `
-        <div class="gs-goalie-row ${line.extra ? "is-extra" : ""}" data-line="${line.key}" ${line.extra ? "" : `data-goalie="${line.goalieId}"`}>
+    const spareName = line.spare
+        ? `<div class="gs-spare-name">
+               <span>Spare: ${sheetEsc(sheetFullName(player))}${player && player.team ? ` (${sheetEsc(teamName(player.team))})` : ""}</span>
+           </div>`
+        : "";
+
+    return `${spareName}
+        <div class="gs-goalie-row ${line.extra ? "is-extra" : ""} ${line.spare ? "is-spare" : ""}" data-line="${line.key}" ${line.extra ? "" : `data-goalie="${line.goalieId}"`}>
             ${numberCell}
             <span class="gs-cell gs-ga" title="Goals against, worked out from the goal times"></span>
             <span class="gs-cell gs-goalie-time">
@@ -856,7 +878,7 @@ function sheetGoalieLineHtml(side, box, line) {
                     ${GOALIE_CLOCK_PERIODS.map(p => `<option value="${p}">${SHEET_PERIOD_ORDINAL[p]}</option>`).join("")}
                 </select>
                 ${sheetClockHtml("data-gfield", line, `Time ${sheetEsc(name)} came out`)}
-                ${line.extra ? `<button type="button" class="gs-goalie-remove" data-action="goalie-remove" aria-label="Remove this goalie change" title="Remove this goalie change">✕</button>` : ""}
+                ${line.extra || line.spare ? `<button type="button" class="gs-goalie-remove" data-action="goalie-remove" aria-label="${line.spare ? "Remove this spare" : "Remove this goalie change"}" title="${line.spare ? "Remove this spare" : "Remove this goalie change"}">✕</button>` : ""}
             </span>
         </div>
     `;
@@ -875,7 +897,9 @@ function sheetGoalieBoxHtml(side) {
             </div>
             ${lines || `<p class="gs-roster-empty">No goalies on this roster.</p>`}
             <p class="gs-goalie-story" id="sheet-goalie-story-${side}"></p>
-            ${box.readOnly || !lines ? "" : box.change ? sheetGoalieChangeHtml(side, box) : `<button type="button" class="gs-add gs-goalie-add" data-action="goalie-add">+ Goalie change</button>`}
+            ${box.readOnly ? "" : box.change ? sheetGoalieChangeHtml(side, box) : box.spare ? sheetSpareFormHtml(side, box) : `
+                ${lines ? `<button type="button" class="gs-add gs-goalie-add" data-action="goalie-add">+ Goalie change</button>` : ""}
+                <button type="button" class="gs-add gs-spare-add" data-action="spare-open">+ Spare goalie</button>`}
             <p class="gs-goalie-foot" id="sheet-goalie-foot-${side}"></p>
         </div>
     `;
@@ -1190,6 +1214,7 @@ function refreshSheetGoalies(side, justWritten) {
     else if (stillIn > 1) message = "Write the time the first goalie came out.";
     else if (box.lines.some(line => line.extra && !line.goalieId && (line.timeMin != null || line.timeSec != null))) message = "Pick which goalie came out on the added line.";
     else if (stints.length && stillIn === 0) message = "Who went in? Tap his number.";
+    else if (box.lines.some(sheetSpareIsBlank)) message = "When the spare goes in, use + Goalie change.";
 
     foot.textContent = message;
     foot.classList.toggle("is-retry", retry);
@@ -1920,13 +1945,151 @@ function sheetGoalieStoryText(stints) {
 
 function onSheetGoalieRemove(button) {
     const found = sheetGoalieLineFor(button);
-    if (!found || !found.line.extra) return;
+    if (!found || !(found.line.extra || found.line.spare)) return;
     const { side, box, line } = found;
 
     box.lines.splice(box.lines.indexOf(line), 1);
     redrawSheetGoalieBox(side);
     refreshSheetTotals();
     queueSheetGoalieSync(side);
+}
+
+/* ----- "+ Spare goalie": somebody who isn't on this team's roster is in
+   net tonight -- a goalie from another team, or a brand new name. He
+   counts for this game only and never goes on the team's roster. ----- */
+
+function sheetFullName(player) {
+    return player ? `${player.first} ${player.last}`.trim() : "?";
+}
+
+function sheetSpareFormHtml(side, box) {
+    const taken = p => box.lines.some(line => String(line.goalieId) === String(p.id));
+    const goalies = PLAYERS
+        .filter(p => isGoaliePosition(p.position) && !taken(p) && !sheetRoster(side).includes(p))
+        .sort((a, b) => a.last.localeCompare(b.last));
+    const option = p => `<option value="${p.id}">${sheetEsc(sheetFullName(p))}${p.team ? ` – ${sheetEsc(teamName(p.team))}` : ""}</option>`;
+    const league = goalies.filter(p => p.team);
+    const before = goalies.filter(p => !p.team);
+
+    return `
+        <div class="gs-change gs-spare" role="group" aria-label="Spare goalie">
+            <div class="gs-change-title">Spare goalie</div>
+            <label class="gs-change-field">
+                <span class="gs-change-label">Who is it?</span>
+                <select class="gs-change-select" data-spare="pick">
+                    <option value="">— pick —</option>
+                    <option value="new">New name…</option>
+                    ${before.length ? `<optgroup label="Spared before">${before.map(option).join("")}</optgroup>` : ""}
+                    ${league.length ? `<optgroup label="From another team">${league.map(option).join("")}</optgroup>` : ""}
+                </select>
+            </label>
+            <label class="gs-change-field gs-spare-new" hidden>
+                <span class="gs-change-label">His name</span>
+                <input type="text" class="gs-spare-input" data-spare="name" maxlength="50" autocomplete="off" autocapitalize="words" placeholder="First and last name">
+            </label>
+            <p class="gs-change-error"></p>
+            <div class="gs-change-actions">
+                <button type="button" class="gs-tool-button" data-action="spare-cancel">Cancel</button>
+                <button type="button" class="button gs-change-save" data-action="spare-save">Add spare</button>
+            </div>
+        </div>
+    `;
+}
+
+function onSheetSpareOpen(button) {
+    const boxEl = button.closest(".gs-goalies");
+    if (!boxEl || !sheetGoalies) return;
+    const side = boxEl.dataset.side;
+    if (sheetGoalies[side].readOnly) return;
+    sheetGoalies[side].spare = true;
+    redrawSheetGoalieBox(side);
+    const pick = document.querySelector(`.gs-goalies[data-side="${side}"] [data-spare="pick"]`);
+    if (pick) pick.focus();
+}
+
+function onSheetSpareCancel(button) {
+    const boxEl = button.closest(".gs-goalies");
+    if (!boxEl || !sheetGoalies) return;
+    sheetGoalies[boxEl.dataset.side].spare = false;
+    redrawSheetGoalieBox(boxEl.dataset.side);
+}
+
+function onSheetSparePick(control) {
+    const form = control.closest(".gs-spare");
+    const isNew = control.value === "new";
+    form.querySelector(".gs-spare-new").hidden = !isNew;
+    form.querySelector(".gs-change-error").textContent = "";
+    if (isNew) form.querySelector(".gs-spare-input").focus();
+}
+
+// Saves a new spare's name, with no team, and hands back his player
+// record. Somebody who has spared before under the same name is reused.
+async function sheetCreateSpare(name) {
+    const words = name.split(" ");
+    const last = words.pop();
+    const first = words.join(" ");
+
+    // Practice: he only exists in this page.
+    if (SHEET_PRACTICE) {
+        return { id: `spare-${++sheetKeySeq}`, first, last, nickname: "", position: "Goalie", team: null, number: null };
+    }
+
+    const { data, error } = await supabaseClient.rpc("add_spare_goalie", { p_first: first, p_last: last });
+    if (error) throw error;
+    return { id: data, first, last, nickname: "", position: "Goalie", team: null, number: null };
+}
+
+async function onSheetSpareSave(button) {
+    const boxEl = button.closest(".gs-goalies");
+    if (!boxEl || !sheetGoalies) return;
+    const side = boxEl.dataset.side;
+    const goalies = sheetGoalies;
+    const box = goalies[side];
+    const form = boxEl.querySelector(".gs-spare");
+    const fail = message => { form.querySelector(".gs-change-error").textContent = message; };
+
+    const pick = form.querySelector('[data-spare="pick"]').value;
+    if (!pick) return fail("Pick a goalie, or New name.");
+
+    let player = pick === "new" ? null : sheetPlayer(pick);
+    if (!player) {
+        const name = form.querySelector(".gs-spare-input").value.trim().replace(/\s+/g, " ").replace(/\u2019/g, "'");
+        if (!name) return fail("Type his name.");
+        if (!/^[\p{L}][\p{L}\p{M} .'-]*$/u.test(name)) return fail("Use letters only in his name.");
+
+        button.disabled = true;
+        fail("Saving…");
+        try {
+            player = await sheetCreateSpare(name);
+        } catch (error) {
+            console.error("Spare goalie save failed:", error);
+            button.disabled = false;
+            return fail("Not saved. Check the connection and tap Add spare again.");
+        }
+        const known = sheetPlayer(player.id);
+        if (known) player = known;
+        else PLAYERS.push(player);
+
+        // Another game's sheet was opened, or the form closed, meanwhile.
+        if (goalies !== sheetGoalies || !box.spare) return;
+    }
+
+    // Nobody in net yet: he's the starter. Otherwise he waits on his line
+    // until a goalie change puts him in.
+    const starts = !sheetGoalieStints(box.lines, sheetOvertimeSeconds(sheetRows, sheetGoalies)).length;
+    if (!box.lines.some(line => String(line.goalieId) === String(player.id))) {
+        const line = sheetNewSpareLine(player.id);
+        if (starts) {
+            line.played = true;
+            line.mark = 1;
+        }
+        box.lines.push(line);
+    }
+
+    box.spare = false;
+    redrawSheetGoalieBox(side);
+    refreshSheetTotals();
+    if (starts) queueSheetGoalieSync(side);
 }
 
 
@@ -2310,6 +2473,7 @@ function setupSheetEvents() {
         else if (target.id === "sheet-went-ot") onSheetOvertimeChange();
         else if (target.dataset.ref) onSheetRefereeChange(target);
         else if (target.dataset.chg) onSheetChangeField(target);
+        else if (target.dataset.spare === "pick") onSheetSparePick(target);
     });
 
     sheet.addEventListener("click", event => {
@@ -2336,6 +2500,9 @@ function setupSheetEvents() {
         else if (action === "goalie-played") onSheetGoaliePlayed(button);
         else if (action === "goalie-add") onSheetGoalieAdd(button);
         else if (action === "goalie-remove") onSheetGoalieRemove(button);
+        else if (action === "spare-open") onSheetSpareOpen(button);
+        else if (action === "spare-save") onSheetSpareSave(button);
+        else if (action === "spare-cancel") onSheetSpareCancel(button);
         else if (action === "change-save") onSheetChangeSave(button);
         else if (action === "change-cancel") onSheetChangeCancel(button);
         else if (action === "show-side") setSheetActiveSide(button.dataset.side);

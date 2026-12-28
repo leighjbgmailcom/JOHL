@@ -1306,6 +1306,8 @@ function renderPlayers() {
 
     const filtered = PLAYERS
         .filter(player => {
+            // A spare goalie (no team) isn't on any roster.
+            if (!player.team) return false;
             const fullName = `${player.first} ${player.last} ${player.nickname || ""}`.toLowerCase();
             const matchesSearch = fullName.includes(search);
             const matchesTeam = selectedTeam === "ALL" || player.team === selectedTeam;
@@ -1434,7 +1436,7 @@ async function renderPlayerDetail(playerId) {
             ${teamBadge(player.team)}
             <div>
                 <h2>${player.first} ${player.last}${playerNicknameHtml(player)} ${player.number != null ? `<span class="player-detail-number">#${player.number}</span>` : ""}</h2>
-                <p>${teamName(player.team)} &middot; ${isGoalie ? "Goalie" : "Skater"}</p>
+                <p>${player.team ? teamName(player.team) : "Spare"} &middot; ${isGoalie ? "Goalie" : "Skater"}</p>
             </div>
         </div>
 
@@ -2192,7 +2194,7 @@ function buildGoalieStats(goalieRows, goals) {
         if (!stats[goalieId]) {
             stats[goalieId] = {
                 goalieId, games: new Set(), periodsPlayed: new Set(),
-                ga: 0, gaTimed: 0, secondsPlayed: 0, perGame: {}, perGameSeconds: {},
+                ga: 0, gaTimed: 0, secondsPlayed: 0, perGame: {}, perGameSeconds: {}, perGameTeam: {},
                 soW: 0, soL: 0, soGA: 0, perGameSO: {}
             };
         }
@@ -2216,6 +2218,7 @@ function buildGoalieStats(goalieRows, goals) {
             timeline.forEach(stint => {
                 const s = statsFor(stint.goalieId);
                 s.games.add(gameId);
+                s.perGameTeam[gameId] = teamId;
                 if (s.perGame[gameId] == null) s.perGame[gameId] = 0;
                 if (s.perGameSeconds[gameId] == null) s.perGameSeconds[gameId] = 0;
 
@@ -2351,8 +2354,12 @@ function goalieGameLogTableHtml(player, s) {
     games.sort((a, b) => `${a.game.date} ${a.game.time || ""}`.localeCompare(`${b.game.date} ${b.game.time || ""}`));
 
     const rows = games.map(row => {
-        const home = row.game.home === player.team;
-        const opponent = `${home ? "vs" : "@"} ${teamName(home ? row.game.away : row.game.home)}`;
+        // The team he played for that night: not his own if he was sparing.
+        const playedFor = TEAMS.find(t => String(t.id) === String(s.perGameTeam[row.game.id]));
+        const code = playedFor ? playedFor.code : player.team;
+        const home = row.game.home === code;
+        const sparing = code !== player.team ? ` (spare for ${teamName(code)})` : "";
+        const opponent = `${home ? "vs" : "@"} ${teamName(home ? row.game.away : row.game.home)}${sparing}`;
         const mine = home ? row.game.homeScore : row.game.awayScore;
         const theirs = home ? row.game.awayScore : row.game.homeScore;
         const result = (row.game.status === "final" && mine != null && theirs != null)
@@ -2403,7 +2410,7 @@ async function renderGoalieStats() {
         <tr class="clickable-row leader-row" data-goalie="${row.player.id}" tabindex="0" aria-expanded="false">
             <td>${row.player.number != null ? "#" + row.player.number : "—"}</td>
             <td><span class="leader-chevron">▸</span> ${row.player.last}, ${row.player.first}${playerNicknameHtml(row.player)}</td>
-            <td>${row.team ? row.team.name : ""}</td>
+            <td>${row.team ? row.team.name : "Spare"}</td>
             <td>${row.gp}</td>
             <td>${row.minutesPlayed.toFixed(1)}</td>
             <td>${row.ga}</td>
