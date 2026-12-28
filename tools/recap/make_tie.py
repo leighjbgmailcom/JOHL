@@ -5,7 +5,8 @@ onto the scene, for recaps whose recaps.json entry has "tie": true
 
     python3 tools/recap/make_tie.py
 
-Writes recaps/arnie/scene/scene-tie.webp (the on-camera picture) and
+Writes recaps/arnie/scene/scene-tie.webp and front-tie.webp (the on-camera
+picture and its foreground layer) and
 share-tie.jpg (the email picture; use it as the entry's "email_image").
 Run it once; the pictures are committed. Coordinates are scene pixels.
 """
@@ -79,12 +80,19 @@ def main():
     base = Image.open(os.path.join(SCENE, "scene.webp")).convert("RGBA")
     base.alpha_composite(tie_layer(base.size, 667, 690, 1.12))
     base.convert("RGB").save(os.path.join(SCENE, "scene-tie.webp"), quality=90, method=6)
+    # Arnie's body is in the foreground layer too, drawn over the scene
+    front = Image.open(os.path.join(SCENE, "front.webp")).convert("RGBA")
+    layer = tie_layer(front.size, 667, 690, 1.12)
+    alpha = Image.composite(layer.getchannel("A"), Image.new("L", front.size, 0), front.getchannel("A"))
+    layer.putalpha(alpha)  # only where the foreground already has something
+    front.alpha_composite(layer)
+    front.save(os.path.join(SCENE, "front-tie.webp"), quality=90, method=6)
 
     share = Image.open(os.path.join(SCENE, "share.jpg")).convert("RGBA")
     sx, sy, sk = (float(v) for v in os.environ.get("SHARE_TIE", "818,558,1.15").split(","))
     share.alpha_composite(tie_layer(share.size, sx, sy, sk))
     share.convert("RGB").save(os.path.join(SCENE, "share-tie.jpg"), quality=88)
-    print("wrote scene-tie.webp and share-tie.jpg")
+    print("wrote scene-tie.webp, front-tie.webp and share-tie.jpg")
 
 
 if __name__ == "__main__":
