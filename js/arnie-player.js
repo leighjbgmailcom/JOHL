@@ -643,8 +643,15 @@ async function mountArniePlayer(element, recap) {
         ? arnieLoadImage("recaps/arnie/scene/scene-winterhat.webp?v=" + ARNIE_ASSET_VERSION).catch(() => null)
         : Promise.resolve(null);
 
-    Promise.all([arnieAssets(), hatAssets, winterScene]).then(([assets, hat, winter]) => {
+    // "tie": true -- Arnie in his loud JOHL tie (scene-tie.webp,
+    // tools/recap/make_tie.py), first worn Dec 27, 2026
+    const tieScene = recap.tie
+        ? arnieLoadImage("recaps/arnie/scene/scene-tie.webp?v=" + ARNIE_ASSET_VERSION).catch(() => null)
+        : Promise.resolve(null);
+
+    Promise.all([arnieAssets(), hatAssets, winterScene, tieScene]).then(([assets, hat, winter, tie]) => {
         if (winter) assets = Object.assign({}, assets, { scene: winter });
+        if (tie) assets = Object.assign({}, assets, { scene: tie });
         frame = arnieEngine(canvas, data, assets, arnieDateLabel(recap.date), !!recap.moustache, recap.fans, hat);
         paint(performance.now());
     }).catch(() => arniePlainAudio(element, recap));

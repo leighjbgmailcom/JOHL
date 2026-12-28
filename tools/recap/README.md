@@ -69,6 +69,17 @@ between paragraphs. About 750–900 words (four to five minutes, with the standi
   coincidence. Call the goal that caused the whistle first, then say
   plainly who came in for whom ("at that whistle the goalies changed,
   Shannon in for Buynink"). No running bit about it.
+- **No overtime, ever.** This league has none. A game tied after three
+  periods goes straight to a shootout, one shot at a time: one skater
+  from each team goes down the ice at the same moment. If both score, or
+  both miss, the next pair goes. The first time one scores and the other
+  doesn't, that's the winner. So Arnie never says "overtime" or "OT";
+  he says it went to the shootout and who won it ("KP scored, the
+  Nordiques' shooter didn't, and that's the ballgame"). In the data,
+  `went_ot` true means it went to the shootout, and the winning shot is
+  the `game_goals` row with period `SO`; the score sheet doesn't record
+  the other shooters, so don't name them or count them. The OT column
+  on the Standings page is shootout losses: call them that.
 - **Call them what the room calls them.** A player with a `nickname` in
   the `players` table is called by it, every time: "Craigy", "HoundDog",
   "The Plug". Everybody else goes by his last name alone ("McPherson had
@@ -203,6 +214,13 @@ The file also carries two things that change every week:
   after he threw his cap on Nov 29; from Dec 13 the cap is back (it
   turned up under a seat in row five), so leave this out unless a league
   admin asks for the winter hat again.
+- **Arnie's JOHL tie (optional).** `"tie": true` puts him in his loud
+  tie (gold with pink and teal stripes and JOHL all down it,
+  `scene/scene-tie.webp`, made by `tools/recap/make_tie.py`); use
+  `"email_image": "recaps/arnie/scene/share-tie.jpg"` for the email
+  picture to match. Worn Dec 27, 2026 for the Don Cherry Hall of Fame
+  plug, when it caught his spilled coffee. Leave it out unless a league
+  admin asks for it again.
 - **Arnie throws his hat (optional).** Give `"hat_off"`, the second in
   the recording when he throws it, and his cap flies up out of the
   picture and he reads the rest bareheaded (`scene/scene-nohat.webp`,
