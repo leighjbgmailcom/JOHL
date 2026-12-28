@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Draws Arnie's loud JOHL tie (bright stripes with "JOHL" all over it)
-onto the scene, for recaps whose recaps.json entry has "tie": true
+"""Draws Arnie's loud JOHL tie (bright stripes with "JOHL" all over it),
+and gives his vest the same pattern, onto the scene, for recaps whose recaps.json entry has "tie": true
 (first worn Dec 27, 2026, for the Don Cherry Hall of Fame plug).
 
     python3 tools/recap/make_tie.py
@@ -11,7 +11,9 @@ share-tie.jpg (the email picture; use it as the entry's "email_image").
 Run it once; the pictures are committed. Coordinates are scene pixels.
 """
 import os
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCENE = os.path.join(HERE, "..", "..", "recaps", "arnie", "scene")
@@ -76,12 +78,63 @@ def tie_layer(size, ox, oy, k):
     return L.resize((W, H), Image.LANCZOS)
 
 
+def vest_pattern(size, scale):
+    """The tie's loud pattern as a big sheet: gold, diagonal pink and teal
+    stripes, JOHL in rows."""
+    W, H = size
+    pat = Image.new("RGB", (W, H), GOLD[:3])
+    d = ImageDraw.Draw(pat)
+    step = 26 * scale
+    i, y = 0, -W
+    while y < H + W:
+        col = (PINK if i % 2 == 0 else TEAL)[:3]
+        d.polygon([(0, y), (W, y - W * 0.6), (W, y - W * 0.6 + step * 0.45), (0, y + step * 0.45)], fill=col)
+        y += step
+        i += 1
+    font = ImageFont.truetype(FONT, max(8, int(15 * scale)))
+    for n, ty in enumerate(range(0, H, int(26 * scale))):
+        for tx in range(-int(40 * scale) + (n % 2) * int(30 * scale), W, int(60 * scale)):
+            d.text((tx, ty), "JOHL", font=font, fill=WHITE[:3], stroke_width=max(1, int(1.6 * scale)), stroke_fill=INK[:3])
+    return pat
+
+
+def vest_mask(img, seeds):
+    """The olive vest: olive-brown pixels connected to the seed points (y, x)."""
+    a = np.asarray(img.convert("RGB")).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    m = (r >= g) & (g >= b) & (r - b >= 18) & (r - b <= 80) & (r >= 55) & (r <= 200) & (g >= 0.76 * r) & (g <= 0.93 * r)
+    lab, _ = ndimage.label(m)
+    keep = {lab[y, x] for y, x in seeds} - {0}
+    mm = np.isin(lab, list(keep))
+    return ndimage.binary_closing(mm, iterations=2) & (np.asarray(img.convert("L")) > 40)
+
+
+def paint_vest(img, mask, scale):
+    """Recolours the vest with the pattern, keeping its shading and folds."""
+    rgba = img.convert("RGBA")
+    a = np.asarray(rgba).astype(float)
+    lum = a[..., :3].mean(axis=2)
+    shade = np.clip(lum / 95.0, 0.35, 1.25)[..., None]  # 95 = the vest's usual brightness
+    pat = np.asarray(vest_pattern(rgba.size, scale)).astype(float)
+    out = a.copy()
+    out[..., :3] = np.where(mask[..., None], np.clip(pat * shade, 0, 255), a[..., :3])
+    return Image.fromarray(out.astype("uint8"), "RGBA")
+
+
+# seed points (y, x) on the vest, in scene pixels
+VEST_SEEDS = [(700, 600), (720, 720), (800, 740), (760, 610), (650, 760), (640, 840)]
+
+
 def main():
     base = Image.open(os.path.join(SCENE, "scene.webp")).convert("RGBA")
+    vmask = vest_mask(base, VEST_SEEDS)
+    base = paint_vest(base, vmask, 1.0)
     base.alpha_composite(tie_layer(base.size, 667, 690, 1.12))
     base.convert("RGB").save(os.path.join(SCENE, "scene-tie.webp"), quality=90, method=6)
     # Arnie's body is in the foreground layer too, drawn over the scene
     front = Image.open(os.path.join(SCENE, "front.webp")).convert("RGBA")
+    fa = np.asarray(front)[..., 3]
+    front = paint_vest(front, vmask & (fa > 0), 1.0)
     layer = tie_layer(front.size, 667, 690, 1.12)
     alpha = Image.composite(layer.getchannel("A"), Image.new("L", front.size, 0), front.getchannel("A"))
     layer.putalpha(alpha)  # only where the foreground already has something
@@ -89,6 +142,9 @@ def main():
     front.save(os.path.join(SCENE, "front-tie.webp"), quality=90, method=6)
 
     share = Image.open(os.path.join(SCENE, "share.jpg")).convert("RGBA")
+    seeds = [tuple(int(v) for v in p.split(":")) for p in
+             os.environ.get("SHARE_VEST", "520:760 500:900 560:880 600:930 540:950 600:740").split()]
+    share = paint_vest(share, vest_mask(share, seeds), 1.1)
     sx, sy, sk = (float(v) for v in os.environ.get("SHARE_TIE", "818,558,1.15").split(","))
     share.alpha_composite(tie_layer(share.size, sx, sy, sk))
     share.convert("RGB").save(os.path.join(SCENE, "share-tie.jpg"), quality=88)
